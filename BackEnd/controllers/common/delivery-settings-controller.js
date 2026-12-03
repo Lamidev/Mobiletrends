@@ -72,6 +72,7 @@ const updateDeliverySettings = async (req, res) => {
       estimatedDaysOutside,
       localState,
       localCity,
+      stateFees,
     } = req.body;
 
     let settings = await DeliverySettings.findOne();
@@ -88,17 +89,17 @@ const updateDeliverySettings = async (req, res) => {
         ? Number(outsideLagosFee)
         : undefined;
 
-    if (resolvedLocalFee !== undefined) {
+    if (resolvedLocalFee !== undefined && Number.isFinite(resolvedLocalFee)) {
       settings.localFee = Math.max(0, resolvedLocalFee);
       settings.lagosFee = settings.localFee; // sync legacy alias
     }
 
-    if (resolvedNationwideFee !== undefined) {
+    if (resolvedNationwideFee !== undefined && Number.isFinite(resolvedNationwideFee)) {
       settings.nationwideFee = Math.max(0, resolvedNationwideFee);
       settings.outsideLagosFee = settings.nationwideFee; // sync legacy alias
     }
 
-    if (freeDeliveryThreshold !== undefined) {
+    if (freeDeliveryThreshold !== undefined && Number.isFinite(Number(freeDeliveryThreshold))) {
       settings.freeDeliveryThreshold = Math.max(0, Number(freeDeliveryThreshold));
     }
 
@@ -116,6 +117,29 @@ const updateDeliverySettings = async (req, res) => {
 
     if (localState !== undefined) settings.localState = String(localState).trim();
     if (localCity !== undefined) settings.localCity = String(localCity).trim();
+
+    if (Array.isArray(stateFees)) {
+      const seen = new Set();
+      const cleanedStateFees = [];
+      for (const entry of stateFees) {
+        if (!entry || typeof entry.state !== "string") continue;
+        const cleanState = entry.state.trim();
+        const feeNum = Number(entry.fee);
+        if (!cleanState || !Number.isFinite(feeNum) || feeNum < 0) continue;
+        const key = cleanState.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        cleanedStateFees.push({
+          state: cleanState,
+          fee: Math.round(feeNum),
+          estimatedDays:
+            typeof entry.estimatedDays === "string"
+              ? entry.estimatedDays.trim()
+              : "",
+        });
+      }
+      settings.stateFees = cleanedStateFees;
+    }
 
     await settings.save();
 

@@ -70,6 +70,7 @@ function AdminProducts() {
   const [uploadedImages, setUploadedImages] = useState([]);
   const [imageLoadingState, setImageLoadingState] = useState(false);
   const [currentEditedId, setCurrentEditedId] = useState(null);
+  const [isSubmittingProduct, setIsSubmittingProduct] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
   // Search, Filter, Sort & Pagination
@@ -232,14 +233,17 @@ function AdminProducts() {
   const endIndex = startIndex + itemsPerPage;
   const currentProducts = filteredProducts.slice(startIndex, endIndex);
 
-  function onSubmit(event) {
+  async function onSubmit(event) {
     event.preventDefault();
+    if (isSubmittingProduct) return;
 
     const cleanedStorageVariants = (formData.storageVariants || [])
       .filter((v) => v.size && v.size.trim() !== "")
       .map((v) => ({
         size: v.size.trim(),
         price: v.price === "" || v.price === undefined || v.price === null ? 0 : Number(v.price) || 0,
+        salePrice: v.salePrice === "" || v.salePrice === undefined || v.salePrice === null ? 0 : Number(v.salePrice) || 0,
+        stock: v.stock === "" || v.stock === undefined || v.stock === null ? 0 : Number(v.stock) || 0,
         isBase: Boolean(v.isBase),
       }));
 
@@ -249,6 +253,8 @@ function AdminProducts() {
         ram: v.ram.trim(),
         storage: v.storage.trim(),
         price: v.price === "" || v.price === undefined || v.price === null ? 0 : Number(v.price) || 0,
+        salePrice: v.salePrice === "" || v.salePrice === undefined || v.salePrice === null ? 0 : Number(v.salePrice) || 0,
+        stock: v.stock === "" || v.stock === undefined || v.stock === null ? 0 : Number(v.stock) || 0,
         isBase: Boolean(v.isBase),
       }));
 
@@ -256,6 +262,9 @@ function AdminProducts() {
 
     const submitData = {
       ...formData,
+      price: formData.price === "" || formData.price === null ? 0 : Number(formData.price) || 0,
+      salePrice: formData.salePrice === "" || formData.salePrice === null ? 0 : Number(formData.salePrice) || 0,
+      totalStock: formData.totalStock === "" || formData.totalStock === null ? 0 : Number(formData.totalStock) || 0,
       image: (uploadedImages && uploadedImages[0]) || uploadedImageUrl || formData.image,
       images: uploadedImages,
       colors: cleanedColors,
@@ -264,39 +273,42 @@ function AdminProducts() {
       condition: formData.condition || "Brand New",
     };
 
-    if (currentEditedId !== null) {
-      dispatch(
-        editProduct({
-          id: currentEditedId,
-          formData: submitData,
-        })
-      ).then((data) => {
-        if (data?.payload?.success) {
-          dispatch(fetchAllProducts());
-          setFormData(initialFormData);
-          setOpenCreateProductsDialog(false);
-          setCurrentEditedId(null);
-          toast({
-            title: "Product updated successfully",
-          });
-        }
+    setIsSubmittingProduct(true);
+    try {
+      const action =
+        currentEditedId !== null
+          ? editProduct({ id: currentEditedId, formData: submitData })
+          : addNewProduct(submitData);
+
+      const data = await dispatch(action).unwrap();
+
+      if (data?.success) {
+        dispatch(fetchAllProducts());
+        setOpenCreateProductsDialog(false);
+        setImageFile(null);
+        setFormData(initialFormData);
+        setCurrentEditedId(null);
+        toast({
+          title:
+            currentEditedId !== null
+              ? "Product updated successfully"
+              : "Product added successfully",
+        });
+      } else {
+        toast({
+          title: "Could not save product",
+          description: data?.message || "Please verify the product fields and try again.",
+          variant: "destructive",
+        });
+      }
+    } catch (err) {
+      toast({
+        title: "Error saving product",
+        description: err?.message || "Please check your inputs and try again.",
+        variant: "destructive",
       });
-    } else {
-      dispatch(
-        addNewProduct({
-          ...submitData,
-        })
-      ).then((data) => {
-        if (data?.payload?.success) {
-          dispatch(fetchAllProducts());
-          setOpenCreateProductsDialog(false);
-          setImageFile(null);
-          setFormData(initialFormData);
-          toast({
-            title: "Product added successfully",
-          });
-        }
-      });
+    } finally {
+      setIsSubmittingProduct(false);
     }
   }
 
@@ -968,9 +980,17 @@ function AdminProducts() {
               onSubmit={onSubmit}
               formData={formData}
               setFormData={setFormData}
-              buttonText={currentEditedId !== null ? "Update Product" : "Save Product"}
+              buttonText={
+                isSubmittingProduct
+                  ? currentEditedId !== null
+                    ? "Updating..."
+                    : "Saving..."
+                  : currentEditedId !== null
+                  ? "Update Product"
+                  : "Save Product"
+              }
               formControls={dynamicFormElements}
-              isBtnDisabled={!isFormValid() || imageLoadingState}
+              isBtnDisabled={!isFormValid() || imageLoadingState || isSubmittingProduct}
               onCancel={() => setOpenCreateProductsDialog(false)}
             >
               <ProductVariantsManager

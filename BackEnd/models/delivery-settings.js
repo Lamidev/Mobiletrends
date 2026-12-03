@@ -53,6 +53,17 @@ const DeliverySettingsSchema = new mongoose.Schema(
       type: String,
       default: "1-2 Business Days (Nationwide)",
     },
+    // Per-state custom fee overrides (e.g. Lagos, Abuja (FCT), Rivers, etc.)
+    stateFees: {
+      type: [
+        {
+          state: { type: String, required: true, trim: true },
+          fee: { type: Number, required: true, min: 0 },
+          estimatedDays: { type: String, default: "", trim: true },
+        },
+      ],
+      default: [],
+    },
   },
   { timestamps: true }
 );

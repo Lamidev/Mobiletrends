@@ -5,7 +5,7 @@ const { sendOrderStatusUpdateEmail } = require("../../resend/emails");
 // Get all orders by user
 const getAllOrdersOfAllUsers = async (req, res) => {
   try {
-    const orders = await Order.find({ });
+    const orders = await Order.find({}).sort({ orderDate: -1 }).lean();
 
     if (!orders.length) {
       return res.status(404).json({

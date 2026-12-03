@@ -229,7 +229,7 @@ const createOrder = async (req, res) => {
 
     let verifiedDelivery = isLocal ? 3000 : 7000;
     try {
-      const deliverySettings = await DeliverySettings.findOne();
+      const deliverySettings = await DeliverySettings.findOne().lean();
       if (deliverySettings) {
         const localRate = Number(
           deliverySettings.localFee ?? deliverySettings.lagosFee ?? 3000
@@ -237,7 +237,22 @@ const createOrder = async (req, res) => {
         const nationwideRate = Number(
           deliverySettings.nationwideFee ?? deliverySettings.outsideLagosFee ?? 7000
         );
-        const standardRate = isLocal ? localRate : nationwideRate;
+
+        // Check for a per-state custom fee override first
+        const stateMatch = Array.isArray(deliverySettings.stateFees)
+          ? deliverySettings.stateFees.find(
+              (entry) =>
+                entry?.state &&
+                String(entry.state).toLowerCase().trim() === normState
+            )
+          : null;
+
+        const standardRate =
+          stateMatch && Number.isFinite(Number(stateMatch.fee))
+            ? Number(stateMatch.fee)
+            : isLocal
+            ? localRate
+            : nationwideRate;
 
         if (
           deliverySettings.freeDeliveryThreshold > 0 &&

@@ -12,6 +12,7 @@ let cachedSettings = {
   freeDeliveryThreshold: 0,
   estimatedDaysLocal: "Same Day Delivery (Akure & Ondo)",
   estimatedDaysNationwide: "1-2 Business Days (Nationwide)",
+  stateFees: [],
 };
 
 export const fetchDeliverySettings = async () => {
@@ -25,9 +26,14 @@ export const fetchDeliverySettings = async () => {
         localFee: Number(data.localFee ?? data.lagosFee ?? 3000),
         nationwideFee: Number(data.nationwideFee ?? data.outsideLagosFee ?? 7000),
         estimatedDaysLocal:
-          data.estimatedDaysLocal || data.estimatedDaysLagos || "Same Day Delivery (Akure & Ondo)",
+          data.estimatedDaysLocal ||
+          data.estimatedDaysLagos ||
+          "Same Day Delivery (Akure & Ondo)",
         estimatedDaysNationwide:
-          data.estimatedDaysNationwide || data.estimatedDaysOutside || "1-2 Business Days (Nationwide)",
+          data.estimatedDaysNationwide ||
+          data.estimatedDaysOutside ||
+          "1-2 Business Days (Nationwide)",
+        stateFees: Array.isArray(data.stateFees) ? data.stateFees : [],
       };
     }
   } catch (error) {
@@ -49,7 +55,23 @@ export const isLocalDelivery = (state, lga = "") => {
   );
 };
 
-export const getDeliveryPrice = (state, customSettings = null, subtotal = 0, lga = "") => {
+const findStateOverride = (state, settings) => {
+  if (!state || !Array.isArray(settings?.stateFees)) return null;
+  const normState = String(state).toLowerCase().trim();
+  return (
+    settings.stateFees.find(
+      (entry) =>
+        entry?.state && String(entry.state).toLowerCase().trim() === normState
+    ) || null
+  );
+};
+
+export const getDeliveryPrice = (
+  state,
+  customSettings = null,
+  subtotal = 0,
+  lga = ""
+) => {
   if (!state) return 0;
   const settings = customSettings || cachedSettings;
 
@@ -60,16 +82,35 @@ export const getDeliveryPrice = (state, customSettings = null, subtotal = 0, lga
     return 0;
   }
 
+  const override = findStateOverride(state, settings);
+  if (override && Number.isFinite(Number(override.fee))) {
+    return Math.max(0, Number(override.fee));
+  }
+
   const localRate = Number(settings.localFee ?? settings.lagosFee ?? 3000);
-  const nationwideRate = Number(settings.nationwideFee ?? settings.outsideLagosFee ?? 7000);
+  const nationwideRate = Number(
+    settings.nationwideFee ?? settings.outsideLagosFee ?? 7000
+  );
 
   return isLocalDelivery(state, lga) ? localRate : nationwideRate;
 };
 
-export const getEstimatedDeliveryTime = (state, customSettings = null, lga = "") => {
+export const getEstimatedDeliveryTime = (
+  state,
+  customSettings = null,
+  lga = ""
+) => {
   const settings = customSettings || cachedSettings;
+  const override = findStateOverride(state, settings);
+  if (override?.estimatedDays) {
+    return override.estimatedDays;
+  }
   const isLocal = isLocalDelivery(state, lga);
   return isLocal
-    ? settings.estimatedDaysLocal || settings.estimatedDaysLagos || "Same Day Delivery (Akure & Ondo)"
-    : settings.estimatedDaysNationwide || settings.estimatedDaysOutside || "1-2 Business Days (Nationwide)";
+    ? settings.estimatedDaysLocal ||
+        settings.estimatedDaysLagos ||
+        "Same Day Delivery (Akure & Ondo)"
+    : settings.estimatedDaysNationwide ||
+        settings.estimatedDaysOutside ||
+        "1-2 Business Days (Nationwide)";
 };

@@ -50,20 +50,24 @@ export default function ProductImageUpload({
     const apiBase =
       process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8050/api';
 
-    const newUrls = [...images];
-
     try {
-      for (const file of filesToUpload) {
-        const formData = new FormData();
-        formData.append('my_file', file);
-        const res = await axios.post(
-          `${apiBase}/admin/products/upload-image`,
-          formData
-        );
-        if (res.data?.success && res.data?.result?.url) {
-          newUrls.push(res.data.result.url);
-        }
-      }
+      const uploadResults = await Promise.all(
+        filesToUpload.map(async (file) => {
+          const formData = new FormData();
+          formData.append('my_file', file);
+          const res = await axios.post(
+            `${apiBase}/admin/products/upload-image`,
+            formData
+          );
+          if (res.data?.success) {
+            return res.data?.result?.secure_url || res.data?.result?.url || null;
+          }
+          return null;
+        })
+      );
+
+      const addedUrls = uploadResults.filter(Boolean);
+      const newUrls = [...images, ...addedUrls];
 
       if (setUploadedImages) {
         setUploadedImages(newUrls);
@@ -72,10 +76,14 @@ export default function ProductImageUpload({
         setUploadedImageUrl(newUrls[0]);
       }
 
-      toast({
-        title: 'Upload successful',
-        description: `${filesToUpload.length} image(s) uploaded.`,
-      });
+      if (addedUrls.length > 0) {
+        toast({
+          title: 'Upload successful',
+          description: `${addedUrls.length} image(s) uploaded.`,
+        });
+      } else {
+        throw new Error('No image URL returned from server');
+      }
     } catch (err) {
       console.error('Upload failed:', err);
       toast({
