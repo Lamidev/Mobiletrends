@@ -12,12 +12,12 @@ import AdminOrderDetailsView from "@/components/admin-view/order-details";
 export default function AdminOrderDetailPage() {
   const params = useParams();
   const orderId = Array.isArray(params?.id) ? params.id[0] : params?.id;
-  const dispatch = useDispatch();
-  const { orderDetails, isLoading } = useSelector((state) => state.adminOrder);
+  const dispatch = useDispatch<any>();
+  const { orderDetails, isLoading } = useSelector((state: any) => state.adminOrder);
 
   useEffect(() => {
     if (orderId) {
-      dispatch(getOrderDetailsForAdmin(orderId));
+      dispatch((getOrderDetailsForAdmin as any)(orderId));
     }
     return () => {
       dispatch(resetOrderDetails());
@@ -28,7 +28,6 @@ export default function AdminOrderDetailPage() {
     <AdminOrderDetailsView
       orderDetails={orderDetails}
       isLoadingOrder={isLoading && !orderDetails}
-      orderId={orderId}
     />
   );
 }
