@@ -15,24 +15,52 @@ const {
   sendWelcomeEmail,
 } = require("../../resend/emails");
 
+const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Strip all sensitive internal fields (password, OTPs, reset tokens) before sending user to client.
+ * Prevents exposure in Chrome DevTools Network tab / Redux state.
+ */
+const sanitizeUser = (userDoc) => {
+  if (!userDoc) return null;
+  const obj = typeof userDoc.toObject === "function" ? userDoc.toObject() : { ...userDoc };
+  return {
+    id: obj._id || obj.id,
+    userName: obj.userName,
+    email: obj.email,
+    phone: obj.phone || "",
+    role: obj.role || "user",
+    isVerified: Boolean(obj.isVerified),
+    lastLogin: obj.lastLogin || null,
+    createdAt: obj.createdAt || null,
+  };
+};
+
 /**
  * Retroactively link past guest orders to newly registered / logged-in user
  */
 const linkGuestOrdersToUser = async (userEmail, userId) => {
   if (!userEmail || !userId) return;
   try {
-    const cleanEmail = userEmail.toLowerCase().trim();
+    const cleanEmail = String(userEmail).toLowerCase().trim();
+    const emailRegex = new RegExp(`^${escapeRegex(cleanEmail)}$`, "i");
     const result = await Order.updateMany(
       {
-        $or: [
-          { payerId: { $regex: new RegExp(`^${cleanEmail}$`, "i") } },
-          { "addressInfo.email": { $regex: new RegExp(`^${cleanEmail}$`, "i") } },
-        ],
-        $or: [
-          { userId: { $regex: /^guest_/ } },
-          { isGuest: true },
-          { userId: null },
-          { userId: "" },
+        $and: [
+          {
+            $or: [
+              { payerId: { $regex: emailRegex } },
+              { "addressInfo.email": { $regex: emailRegex } },
+            ],
+          },
+          {
+            $or: [
+              { userId: { $regex: /^guest_/ } },
+              { isGuest: true },
+              { userId: null },
+              { userId: "" },
+            ],
+          },
         ],
       },
       {
@@ -57,29 +85,39 @@ const registerUser = async (req, res) => {
   const { userName, email, password, phone } = req.body;
 
   try {
-    if (!userName || !email || !password) {
+    if (
+      typeof userName !== "string" ||
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !userName.trim() ||
+      !email.trim() ||
+      !password
+    ) {
       return res.status(400).json({ success: false, message: "All fields are required" });
     }
 
+    const cleanEmail = email.toLowerCase().trim();
+    const cleanUserName = userName.trim();
+
     // Check for existing user by email
-    const checkUserEmail = await User.findOne({ email });
+    const checkUserEmail = await User.findOne({ email: cleanEmail });
     if (checkUserEmail) {
       return res.status(400).json({ success: false, message: "A user with this email already exists" });
     }
 
     // Check for existing user by userName
-    const checkUserName = await User.findOne({ userName });
+    const checkUserName = await User.findOne({ userName: cleanUserName });
     if (checkUserName) {
       return res.status(400).json({ success: false, message: "This username is already taken" });
     }
 
     const hashPassword = await bcrypt.hash(password, 12);
-    const verificationToken = Math.floor(100000 + Math.random() * 900000).toString();
+    const verificationToken = crypto.randomInt(100000, 1000000).toString();
 
     const newUser = new User({
-      userName,
-      email,
-      phone: phone || "",
+      userName: cleanUserName,
+      email: cleanEmail,
+      phone: typeof phone === "string" ? phone.trim() : "",
       password: hashPassword,
       verificationToken,
       verificationTokenExpiresAt: Date.now() + 24 * 60 * 60 * 1000,
@@ -99,10 +137,7 @@ const registerUser = async (req, res) => {
       console.error("Email service error:", emailErr.message);
     }
 
-    const user = newUser.toObject();
-    user.id = user._id;
-    delete user._id;
-    delete user.password;
+    const user = sanitizeUser(newUser);
 
     res.status(201).json({
       success: true,
@@ -130,8 +165,15 @@ const verifyEmail = async (req, res) => {
   const { code } = req.body;
 
   try {
+    if (typeof code !== "string" || !code.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid or expired verification code",
+      });
+    }
+
     const user = await User.findOne({
-      verificationToken: code,
+      verificationToken: code.trim(),
       verificationTokenExpiresAt: { $gt: Date.now() },
     });
 
@@ -174,7 +216,11 @@ const verifyEmail = async (req, res) => {
 const loginUser = async (req, res) => {
   const { email, password } = req.body;
   try {
-    const user = await User.findOne({ email });
+    if (typeof email !== "string" || typeof password !== "string" || !email.trim() || !password) {
+      return res.status(401).json({ success: false, message: "Invalid email or password" });
+    }
+
+    const user = await User.findOne({ email: email.toLowerCase().trim() });
 
     // Security: Use generic error message to prevent account enumeration
     if (!user) {
@@ -195,10 +241,7 @@ const loginUser = async (req, res) => {
       console.error("Order linking error on login:", err)
     );
 
-    const userData = user.toObject();
-    userData.id = userData._id;
-    delete userData._id;
-    delete userData.password;
+    const userData = sanitizeUser(user);
 
     res.status(200).json({
       success: true,
@@ -233,12 +276,12 @@ const logoutUser = (req, res) => {
 const forgotPassword = async (req, res) => {
   const { email } = req.body;
 
-  if (!email) {
+  if (typeof email !== "string" || !email.trim()) {
     return res.status(400).json({ success: false, message: "Email is required" });
   }
 
   try {
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email: email.toLowerCase().trim() });
 
     if (!user) {
       return res.status(200).json({
@@ -276,8 +319,12 @@ const resetPassword = async (req, res) => {
   const { password } = req.body;
 
   try {
+    if (typeof token !== "string" || typeof password !== "string" || !token.trim() || password.length < 6) {
+      return res.status(400).json({ success: false, message: "Invalid reset token or password too short" });
+    }
+
     const user = await User.findOne({
-      resetPasswordToken: token,
+      resetPasswordToken: token.trim(),
       resetPasswordExpiresAt: { $gt: Date.now() },
     });
 
@@ -321,7 +368,9 @@ const authMiddleware = async (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(decoded.userId).select("-password");
+    const user = await User.findById(decoded.userId).select(
+      "-password -verificationToken -verificationTokenExpiresAt -resetPasswordToken -resetPasswordExpiresAt"
+    );
     if (!user) {
       return res.status(401).json({ success: false, message: "User not found or account deactivated" });
     }
@@ -364,9 +413,7 @@ const checkAuth = async (req, res) => {
       return res.status(401).json({ success: false, message: "User not found" });
     }
 
-    const userData = user.toObject();
-    userData.id = userData._id;
-    delete userData._id;
+    const userData = sanitizeUser(user);
 
     res.status(200).json({ success: true, user: userData });
   } catch (error) {
@@ -400,10 +447,7 @@ const updateProfile = async (req, res) => {
 
     await user.save();
 
-    const userData = user.toObject();
-    userData.id = userData._id;
-    delete userData._id;
-    delete userData.password;
+    const userData = sanitizeUser(user);
 
     res.status(200).json({
       success: true,

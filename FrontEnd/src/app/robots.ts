@@ -16,6 +16,7 @@ export default function robots(): MetadataRoute.Robots {
           '/shop/checkout',
           '/shop/account',
           '/shop/payment-success',
+          '/shop/payment-return',
           '/shop/paystack-return',
         ],
       },

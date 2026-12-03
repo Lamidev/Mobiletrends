@@ -97,12 +97,19 @@ const editAddress = async (req, res) => {
       });
     }
 
+    const allowedUpdates = {};
+    for (const key of ["fullName", "address", "lga", "state", "phone", "country", "notes"]) {
+      if (formData[key] !== undefined && typeof formData[key] === "string") {
+        allowedUpdates[key] = formData[key].trim();
+      }
+    }
+
     const address = await Address.findOneAndUpdate(
       {
         _id: addressId,
         userId,
       },
-      formData,
+      { $set: allowedUpdates },
       { new: true }
     );
 

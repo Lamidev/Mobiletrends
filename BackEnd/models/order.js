@@ -36,8 +36,14 @@ const OrderSchema = new mongoose.Schema({
   deliveryPrice: Number,
   orderDate: Date,
   orderUpdateDate: Date,
-  paymentId: String,
+  paymentId: { type: String, index: true },
+  checkoutUrl: String,
   payerId: String,
+  paidAmount: Number,
+  paidCurrency: String,
+  paidAt: Date,
+  bachsChargeId: String,
+  bachsEventId: String,
 });
 
 module.exports = mongoose.model("Order", OrderSchema);

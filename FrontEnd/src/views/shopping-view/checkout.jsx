@@ -161,7 +161,7 @@ function ShoppingCheckout() {
     }
   }, [addressList, currentSelectedAddress]);
 
-  // Handle Paystack approval redirect
+  // Handle Bachs checkout redirect
   useEffect(() => {
     if (approvalURL && isPaymentStart) {
       dispatch(resetApprovalURL());
@@ -302,8 +302,8 @@ function ShoppingCheckout() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Step 2: Final Payment via Paystack
-  const handleInitiatePaystackPayment = async () => {
+  // Step 2: Final Payment via Bachs
+  const handleInitiateBachsPayment = async () => {
     if (!cartItems || cartItems.length === 0) {
       toast({
         title: "Your cart is empty",
@@ -365,7 +365,7 @@ function ShoppingCheckout() {
       })),
       addressInfo: finalAddressInfo,
       orderStatus: "pending",
-      paymentMethod: "paystack",
+      paymentMethod: "bachs",
       paymentStatus: "pending",
       totalAmount: totalAmountWithDelivery,
       deliveryPrice,
@@ -971,7 +971,7 @@ function ShoppingCheckout() {
                     </h3>
                   </div>
                   <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                    Paystack Verified
+                    Bachs Verified
                   </span>
                 </div>
 
@@ -982,10 +982,10 @@ function ShoppingCheckout() {
                     </div>
                     <div>
                       <p className="text-sm font-bold text-gray-900">
-                        Pay with Paystack
+                        Pay with Bachs
                       </p>
                       <p className="text-xs text-gray-600">
-                        Debit / Credit Cards · Bank Transfer · USSD · Apple Pay
+                        Naira Cards · Bank Transfer · Mobile Money · Crypto
                       </p>
                     </div>
                   </div>
@@ -1038,17 +1038,17 @@ function ShoppingCheckout() {
 
                 {/* Primary Pay CTA */}
                 <Button
-                  onClick={handleInitiatePaystackPayment}
+                  onClick={handleInitiateBachsPayment}
                   disabled={isPaymentStart}
                   className="w-full h-12 py-3 text-sm sm:text-base font-bold bg-[#111344] hover:bg-[#0C1172] text-white rounded-[8px] shadow-md transition-all flex items-center justify-center gap-2"
                 >
                   {isPaymentStart ? (
-                    <span>Connecting to Paystack...</span>
+                    <span>Connecting to Bachs...</span>
                   ) : (
                     <>
                       <Lock className="w-4 h-4 text-emerald-400" />
                       <span>
-                        Pay ₦{totalAmountWithDelivery.toLocaleString("en-NG")} with Paystack
+                        Pay ₦{totalAmountWithDelivery.toLocaleString("en-NG")} with Bachs
                       </span>
                     </>
                   )}

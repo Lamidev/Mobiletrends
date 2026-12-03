@@ -168,6 +168,48 @@ exports.sendReceiptEmail = async (email, order) => {
   }
 };
 
+// 5b. Send Admin New Paid Order Alert Email
+exports.sendAdminNewOrderNotification = async (order) => {
+  try {
+    const itemsHtml = (order.cartItems || [])
+      .map(
+        (item) =>
+          `<li><strong>${item.title}</strong> × ${item.quantity} — ${formatNaira(
+            Number(item.price || 0) * Number(item.quantity || 1)
+          )}</li>`
+      )
+      .join("");
+
+    const customerType = order.isGuest ? "Guest" : "Registered Member";
+    const html = `
+      <div style="font-family: Arial, sans-serif; color: #111827; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #111344;">New Verified Paid Order (#${formatOrderId(order._id)})</h2>
+        <p><strong>Payment Gateway:</strong> ${(order.paymentMethod || "bachs").toUpperCase()} (Verified Paid)</p>
+        <p><strong>Bachs Session ID:</strong> ${order.paymentId || "N/A"}</p>
+        <p><strong>Amount Paid:</strong> ${formatNaira(order.paidAmount || order.totalAmount)}</p>
+        <p><strong>Customer (${customerType}):</strong> ${order.addressInfo?.fullName || "N/A"} (${order.payerId || order.addressInfo?.email || "N/A"})</p>
+        <p><strong>Phone:</strong> ${order.addressInfo?.phone || "N/A"}</p>
+        <p><strong>Delivery Address:</strong> ${order.addressInfo?.address || ""}, ${order.addressInfo?.lga || ""}, ${order.addressInfo?.state || ""}</p>
+        <h3>Items Ordered:</h3>
+        <ul>${itemsHtml}</ul>
+        <p><a href="${FRONTEND_URL}/admin/orders" style="display:inline-block;padding:10px 18px;background:#111344;color:#fff;text-decoration:none;border-radius:6px;">Open Admin Orders</a></p>
+      </div>
+    `;
+
+    return sendWithResend(
+      {
+        to: MAIL_USER_INFO,
+        subject: `New Paid Order #${formatOrderId(order._id)} (${formatNaira(order.totalAmount)})`,
+        html,
+      },
+      "Error sending admin new order alert"
+    );
+  } catch (error) {
+    console.error("[Resend] Error building admin new order email:", error);
+    return false;
+  }
+};
+
 // 6. Send Newsletter Welcome Email
 exports.sendNewsletterWelcomeEmail = async (email) => {
   return sendWithResend(

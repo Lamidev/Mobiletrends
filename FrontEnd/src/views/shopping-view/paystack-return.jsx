@@ -3,122 +3,130 @@
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { capturePayment, clearOrderStorage } from "@/store/shop/order-slice";
 import { clearCart } from "@/store/shop/cart-slice";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Loader2, CheckCircle, AlertCircle, ArrowLeft, Home, CreditCard } from "lucide-react";
+import { CheckCircle, AlertCircle, ArrowLeft, Home, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import safeLocalStorage from "@/lib/safe-storage";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8050/api";
 
-function PaystackReturnPage() {
+function PaymentReturnPage() {
   const dispatch = useDispatch();
   const location = useLocation();
   const navigate = useNavigate();
   const params = new URLSearchParams(location.search);
-  const reference = params.get("reference");
-  const trxref = params.get("trxref");
+
+  const queryOrderId = params.get("orderId") || params.get("order_id");
+  const queryReference =
+    params.get("session_id") ||
+    params.get("checkout_id") ||
+    params.get("reference") ||
+    params.get("trxref");
 
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState(true);
   const [isSuccessful, setIsSuccessful] = useState(null);
   const [errorMessage, setErrorMessage] = useState("");
+  const [displayReference, setDisplayReference] = useState("");
+  const startedRef = useRef(false);
 
   useEffect(() => {
-    const paymentReference = reference || trxref;
+    if (startedRef.current) return;
+    startedRef.current = true;
 
-    if (paymentReference) {
-      const orderId = safeLocalStorage.getItem("currentOrderId");
-      const storedReference = safeLocalStorage.getItem("currentOrderReference");
+    const storedOrderId = safeLocalStorage.getItem("currentOrderId");
+    const storedReference = safeLocalStorage.getItem("currentOrderReference");
 
-      const cleanOrderId = orderId ? orderId.replace(/"/g, '') : null;
+    const cleanOrderId = (queryOrderId || storedOrderId || "").replace(/"/g, "").trim() || null;
+    const cleanReference = (queryReference || storedReference || "").replace(/"/g, "").trim() || null;
 
-      if (cleanOrderId) {
-        processPaymentWithOrderId(paymentReference, cleanOrderId);
-      } else {
-        processPaymentWithReference(paymentReference);
+    setDisplayReference(cleanReference || cleanOrderId || "");
+
+    const verifyWithRetries = async (orderId, reference, attempt = 1) => {
+      try {
+        let resolvedOrderId = orderId;
+        if (!resolvedOrderId && reference) {
+          const lookupRes = await fetch(
+            `${API_BASE_URL}/shop/order/find-by-reference/${encodeURIComponent(reference)}`
+          );
+          if (lookupRes.ok) {
+            const lookupData = await lookupRes.json();
+            if (lookupData?.success && lookupData?.order?._id) {
+              resolvedOrderId = lookupData.order._id;
+            }
+          }
+        }
+
+        const result = await dispatch(
+          capturePayment({ reference, orderId: resolvedOrderId })
+        ).unwrap();
+
+        if (result?.success && result?.order?.paymentStatus === "paid") {
+          setIsProcessing(false);
+          setIsSuccessful(true);
+          try {
+            window.sessionStorage.setItem("lastConfirmedOrderId", String(result.order._id));
+          } catch {
+            // Ignore sessionStorage restrictions
+          }
+          dispatch(clearOrderStorage());
+          dispatch(clearCart());
+          toast({
+            title: "Payment Successful!",
+            description: "Your order has been confirmed and your receipt email is on the way.",
+          });
+          setTimeout(() => navigate("/shop/payment-success"), 2000);
+          return;
+        }
+
+        const err = new Error(result?.message || "Payment has not been confirmed yet.");
+        err.paymentState = result?.paymentState || "pending";
+        throw err;
+      } catch (error) {
+        const paymentState =
+          error?.response?.data?.paymentState || error?.paymentState || "pending";
+        const msg =
+          error?.response?.data?.message ||
+          error?.message ||
+          "Could not confirm your payment yet.";
+
+        // Only retry if payment is still settling (e.g. bank transfer); stop immediately on failed/expired
+        const isTerminalFailure = paymentState === "failed" || paymentState === "expired";
+        if (!isTerminalFailure && attempt < 4) {
+          setTimeout(() => {
+            verifyWithRetries(orderId, reference, attempt + 1);
+          }, 2500);
+          return;
+        }
+
+        setIsProcessing(false);
+        setIsSuccessful(false);
+        setErrorMessage(msg);
+        toast({
+          title: paymentState === "failed" ? "Payment Failed" : paymentState === "expired" ? "Session Expired" : "Payment Verification Pending",
+          description: msg,
+          variant: "destructive",
+        });
       }
+    };
+
+    if (cleanOrderId || cleanReference) {
+      verifyWithRetries(cleanOrderId, cleanReference, 1);
     } else {
       setIsProcessing(false);
       setIsSuccessful(false);
-      setErrorMessage("No payment reference found in the return URL.");
+      setErrorMessage("No order or payment reference found in the return URL.");
       toast({
         title: "Invalid Payment Return",
         description: "No payment reference found. Please contact support.",
         variant: "destructive",
       });
     }
-  }, [reference, trxref, dispatch, navigate, toast]);
-
-  const processPaymentWithOrderId = (paymentReference, orderId) => {
-    dispatch(capturePayment({ reference: paymentReference, orderId }))
-      .then((data) => {
-        setIsProcessing(false);
-
-        if (data?.payload?.success) {
-          setIsSuccessful(true);
-          dispatch(clearOrderStorage());
-          dispatch(clearCart());
-          toast({
-            title: "Payment Successful!",
-            description: "Your payment has been successfully processed.",
-          });
-          setTimeout(() => navigate("/shop/payment-success"), 2000);
-        } else {
-          setIsSuccessful(false);
-          const errorMsg = data?.payload?.message || "There was an error processing your payment.";
-          setErrorMessage(errorMsg);
-          toast({
-            title: "Payment Failed",
-            description: errorMsg,
-            variant: "destructive",
-          });
-        }
-      })
-      .catch((error) => {
-        setIsProcessing(false);
-        setIsSuccessful(false);
-        const errorMsg = error.response?.data?.message || "An unexpected error occurred.";
-        setErrorMessage(errorMsg);
-        toast({
-          title: "Payment Error",
-          description: errorMsg,
-          variant: "destructive",
-        });
-      });
-  };
-
-  const processPaymentWithReference = async (paymentReference) => {
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/shop/order/find-by-reference/${paymentReference}`
-      );
-
-      if (response.ok) {
-        const data = await response.json();
-        if (data.success && data.order) {
-          processPaymentWithOrderId(paymentReference, data.order._id);
-        } else {
-          throw new Error("Order not found for reference");
-        }
-      } else {
-        throw new Error("Failed to find order");
-      }
-    } catch (error) {
-      setIsProcessing(false);
-      setIsSuccessful(false);
-      const errorMsg = "Could not find your order. Please contact support with your payment reference.";
-      setErrorMessage(errorMsg);
-      toast({
-        title: "Order Not Found",
-        description: errorMsg,
-        variant: "destructive",
-      });
-    }
-  };
+  }, [queryOrderId, queryReference, dispatch, navigate, toast]);
 
   return (
     <div className="font-body min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-slate-100 p-4">
@@ -129,7 +137,6 @@ function PaystackReturnPage() {
         className="w-full max-w-md"
       >
         <Card className="p-8 shadow-2xl border-0 bg-white/90 backdrop-blur-md rounded-3xl relative overflow-hidden">
-          {/* Decorative Elements */}
           <div className="absolute top-0 right-0 w-32 h-32 bg-peach-100 rounded-full blur-3xl -mr-16 -mt-16 opacity-60" />
 
           <CardHeader className="flex items-center justify-center p-0 space-y-6 relative z-10">
@@ -156,7 +163,7 @@ function PaystackReturnPage() {
 
                 <div className="space-y-2">
                   <CardTitle className="text-2xl font-black text-gray-800 tracking-tight">
-                    Securing Payment
+                    Confirming Payment
                   </CardTitle>
                   <p className="text-gray-500 font-medium">Please do not refresh this page</p>
                 </div>
@@ -170,7 +177,9 @@ function PaystackReturnPage() {
                       transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
                     />
                   </div>
-                  <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Processing Transaction</p>
+                  <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">
+                    Verifying with Bachs
+                  </p>
                 </div>
               </motion.div>
             )}
@@ -208,16 +217,18 @@ function PaystackReturnPage() {
                 </div>
                 <div className="space-y-3">
                   <CardTitle className="text-2xl font-black text-red-600">
-                    Verification Failed
+                    Verification Pending
                   </CardTitle>
                   <p className="text-gray-600 font-medium px-4">
-                    {errorMessage || "We couldn't verify your payment tracking. Please check your bank."}
+                    {errorMessage || "We couldn't verify your payment yet. If you were debited, your order will update automatically once Bachs confirms it."}
                   </p>
-                  {reference && (
+                  {displayReference && (
                     <div className="bg-gray-50 rounded-xl p-3 border border-gray-100 mx-4">
-                      <p className="text-[10px] text-gray-400 font-bold uppercase mb-1">Payment Reference</p>
+                      <p className="text-[10px] text-gray-400 font-bold uppercase mb-1">
+                        Payment Reference
+                      </p>
                       <p className="text-xs text-gray-700 font-mono break-all leading-relaxed">
-                        {reference}
+                        {displayReference}
                       </p>
                     </div>
                   )}
@@ -228,7 +239,7 @@ function PaystackReturnPage() {
                     onClick={() => navigate("/shop/checkout")}
                   >
                     <CreditCard className="h-4 w-4 mr-2" />
-                    Try Another Method
+                    Back to Checkout
                   </Button>
                   <div className="flex gap-2">
                     <Button
@@ -258,4 +269,4 @@ function PaystackReturnPage() {
   );
 }
 
-export default PaystackReturnPage;
+export default PaymentReturnPage;

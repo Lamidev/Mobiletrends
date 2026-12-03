@@ -17,7 +17,10 @@ const countVerifiedUsers = async (req, res) => {
 const getAllCustomers = async (req, res) => {
   try {
     // All registered customers: strictly accounts tagged as role 'user' (never admins)
-    const customers = await User.find({ role: "user" }, "-password").sort({ createdAt: -1 });
+    const customers = await User.find(
+      { role: "user" },
+      "-password -verificationToken -verificationTokenExpiresAt -resetPasswordToken -resetPasswordExpiresAt"
+    ).sort({ createdAt: -1 });
     res.status(200).json({
       success: true,
       data: customers,

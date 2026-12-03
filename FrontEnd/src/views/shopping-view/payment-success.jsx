@@ -16,18 +16,35 @@ function PaymentSuccessPage() {
   const { toast } = useToast();
   const { width, height } = useWindowSize();
   const [countdown, setCountdown] = useState(10);
+  const [isVerifiedVisit, setIsVerifiedVisit] = useState(false);
   const { isAuthenticated } = useSelector((state) => state.auth);
 
   useEffect(() => {
+    let confirmedOrderId = null;
+    try {
+      confirmedOrderId = window.sessionStorage.getItem("lastConfirmedOrderId");
+    } catch {
+      confirmedOrderId = null;
+    }
+
+    if (!confirmedOrderId) {
+      navigate(isAuthenticated ? "/shop/account" : "/shop/home", { replace: true });
+      return;
+    }
+
+    setIsVerifiedVisit(true);
     toast({
       title: "Payment Successful!",
-      description: "Your payment has been successfully processed.",
+      description: "Your payment has been confirmed and your receipt has been emailed.",
     });
 
     const timer = setInterval(() => {
       setCountdown((prev) => {
         if (prev <= 1) {
           clearInterval(timer);
+          try {
+            window.sessionStorage.removeItem("lastConfirmedOrderId");
+          } catch {}
           navigate(isAuthenticated ? "/shop/account" : "/shop/listing");
           return 0;
         }
@@ -37,6 +54,10 @@ function PaymentSuccessPage() {
 
     return () => clearInterval(timer);
   }, [navigate, toast, isAuthenticated]);
+
+  if (!isVerifiedVisit) {
+    return null;
+  }
 
   return (
     <div className="font-body min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-slate-100 p-4">

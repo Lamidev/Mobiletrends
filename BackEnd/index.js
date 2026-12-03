@@ -30,6 +30,71 @@ mongoose
     const app = express();
     const PORT = process.env.PORT || 8050;
 
+    // Trust Nginx reverse proxy for accurate client IP in rate limiting
+    app.set("trust proxy", 1);
+    app.disable("x-powered-by");
+
+    // Security headers middleware
+    app.use((req, res, next) => {
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("X-Frame-Options", "DENY");
+      res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+      res.setHeader("X-XSS-Protection", "0");
+      if (process.env.NODE_ENV === "production") {
+        res.setHeader(
+          "Strict-Transport-Security",
+          "max-age=31536000; includeSubDomains"
+        );
+      }
+      next();
+    });
+
+    // Lightweight in-memory rate limiter (blocks brute force, checkout spam, and aggressive scraping)
+    const createRateLimiter = ({ windowMs, max, message }) => {
+      const hits = new Map();
+      setInterval(() => {
+        const now = Date.now();
+        for (const [key, entry] of hits.entries()) {
+          if (now > entry.resetAt) hits.delete(key);
+        }
+      }, Math.min(windowMs, 60000)).unref();
+
+      return (req, res, next) => {
+        const ip = req.ip || req.socket?.remoteAddress || "unknown";
+        const now = Date.now();
+        let entry = hits.get(ip);
+        if (!entry || now > entry.resetAt) {
+          entry = { count: 1, resetAt: now + windowMs };
+          hits.set(ip, entry);
+        } else {
+          entry.count += 1;
+        }
+        if (entry.count > max) {
+          return res.status(429).json({
+            success: false,
+            message: message || "Too many requests. Please try again shortly.",
+          });
+        }
+        next();
+      };
+    };
+
+    const authLimiter = createRateLimiter({
+      windowMs: 15 * 60 * 1000,
+      max: 25,
+      message: "Too many authentication attempts. Please wait 15 minutes and try again.",
+    });
+    const paymentLimiter = createRateLimiter({
+      windowMs: 15 * 60 * 1000,
+      max: 30,
+      message: "Too many checkout requests. Please wait a few minutes and try again.",
+    });
+    const generalApiLimiter = createRateLimiter({
+      windowMs: 60 * 1000,
+      max: 180,
+      message: "Rate limit exceeded. Please slow down.",
+    });
+
     // Middleware setup
     const allowedOrigins = [
       process.env.CLIENT_URL,
@@ -62,8 +127,29 @@ mongoose
       })
     );
 
-    app.use(express.json());
+    app.use(
+      express.json({
+        limit: "1mb",
+        verify: (req, res, buf) => {
+          req.rawBody = buf.toString("utf8");
+        },
+      })
+    );
     app.use(cookieParser());
+
+    // Apply rate limiters (never rate-limit signed Bachs webhooks)
+    app.use("/api/auth/login", authLimiter);
+    app.use("/api/auth/register", authLimiter);
+    app.use("/api/auth/forgot-password", authLimiter);
+    app.use("/api/auth/verify-email", authLimiter);
+    app.use("/api/shop/order/create", paymentLimiter);
+    app.use("/api/shop/order/capture", paymentLimiter);
+    app.use("/api", (req, res, next) => {
+      if (req.path === "/shop/order/bachs-webhook" || req.path === "/ping") {
+        return next();
+      }
+      return generalApiLimiter(req, res, next);
+    });
 
     // Routes
     app.use("/api/auth", authRouter);

@@ -5,6 +5,7 @@ const {
   getOrderDetails,
   getGuestOrderDetails,
   capturePayment,
+  handleBachsWebhook,
   handlePaystackReturn,
   findOrderByReference,
 } = require("../../controllers/shop/order-controller");
@@ -14,6 +15,7 @@ const router = express.Router();
 
 router.post("/create", createOrder);
 router.post("/capture", capturePayment);
+router.post("/bachs-webhook", handleBachsWebhook);
 router.get("/track/:id", getGuestOrderDetails);
 router.get("/list/:userId", authMiddleware, getAllOrdersByUser);
 router.get("/details/:id", authMiddleware, getOrderDetails);

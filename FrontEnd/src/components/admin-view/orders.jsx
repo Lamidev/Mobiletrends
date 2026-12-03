@@ -80,23 +80,29 @@ function formatOrderDate(dateStr) {
 
 // Clean soft badge styles matching the uploaded UI/UX screenshot
 function getStatusBadgeStyle(status) {
-  const s = (status || "confirmed").toLowerCase();
+  const s = (status || "pending").toLowerCase();
+  if (s.includes("pending")) {
+    return "bg-amber-50 text-amber-700 border-amber-200/70";
+  }
   if (s.includes("deliver")) {
     return "bg-indigo-50 text-indigo-700 border-indigo-200/70";
   }
   if (s.includes("ship")) {
     return "bg-purple-50 text-purple-700 border-purple-200/70";
   }
-  if (s.includes("cancel") || s.includes("reject")) {
+  if (s.includes("cancel") || s.includes("reject") || s.includes("fail") || s.includes("expir")) {
     return "bg-rose-50 text-rose-700 border-rose-200/70";
   }
   return "bg-emerald-50 text-emerald-700 border-emerald-200/70";
 }
 
 function normalizeStatusLabel(status) {
-  const s = (status || "confirmed").toLowerCase();
+  const s = (status || "pending").toLowerCase();
+  if (s.includes("pending")) return "Pending Payment";
   if (s.includes("deliver")) return "Delivered";
   if (s.includes("ship")) return "Shipped";
+  if (s.includes("fail")) return "Payment Failed";
+  if (s.includes("expir")) return "Expired";
   if (s.includes("cancel") || s.includes("reject")) return "Cancelled";
   return "Confirmed";
 }
