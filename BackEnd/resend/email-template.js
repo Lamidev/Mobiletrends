@@ -77,7 +77,7 @@ const PASSWORD_RESET_SUCCESS_TEMPLATE = `
         ✓
       </div>
     </div>
-    <p style="font-size: 13.5px; color: #62665d;">If you did not perform this action, please contact our support team immediately at <strong>Admin@mobiletrends.ng</strong> or call <strong>08034378180</strong>.</p>
+    <p style="font-size: 13.5px; color: #62665d;">If you did not perform this action, please contact our support team immediately at <strong>Mobiletrendsltd@gmail.com</strong> or call <strong>08034378180</strong>.</p>
     <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 24px 0;" />
     <p style="margin: 0; font-size: 12.5px; color: #62665d;">Best regards,<br><strong style="color: #20231e;">Mobiletrends Systems Limited</strong></p>
   </div>
@@ -145,7 +145,7 @@ const ORDER_RECEIPT_TEMPLATE = `
     <div style="margin-top: 22px; padding: 16px; background-color: #fafaf8; border-radius: 6px; border: 1px solid #daddd4; font-size: 13px; color: #62665d;">
       <h4 style="color: #20231e; margin: 0 0 6px; font-size: 14px;">Delivery &amp; Support</h4>
       <p style="margin: 0 0 6px;">Same-day delivery within Akure · <strong>1–2 Business Days</strong> for nationwide waybill.</p>
-      <p style="margin: 0;">Questions? Contact us at <strong>Admin@mobiletrends.ng</strong> or WhatsApp/Call <strong>08034378180 / 08142528191</strong>.</p>
+      <p style="margin: 0;">Questions? Contact us at <strong>Mobiletrendsltd@gmail.com</strong> or WhatsApp/Call <strong>08034378180 / 08142528191</strong>.</p>
     </div>
 
     <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 24px 0;" />
@@ -232,7 +232,7 @@ const ORDER_STATUS_UPDATE_TEMPLATE = `
     <div style="margin-top: 22px; padding: 16px; background-color: #fafaf8; border-radius: 6px; border: 1px solid #daddd4; font-size: 13px; color: #62665d;">
       <h4 style="color: #20231e; margin: 0 0 6px; font-size: 14px;">Need Assistance?</h4>
       <p style="margin: 0 0 6px;">Same-day delivery within Akure · <strong>1–2 Business Days</strong> for nationwide waybill.</p>
-      <p style="margin: 0;">Questions? Contact us at <strong>Admin@mobiletrends.ng</strong> or WhatsApp/Call <strong>08034378180 / 08142528191</strong>.</p>
+      <p style="margin: 0;">Questions? Contact us at <strong>Mobiletrendsltd@gmail.com</strong> or WhatsApp/Call <strong>08034378180 / 08142528191</strong>.</p>
     </div>
 
     <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 24px 0;" />

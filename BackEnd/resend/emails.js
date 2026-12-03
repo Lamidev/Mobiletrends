@@ -12,7 +12,7 @@ const {
 } = require("./email-template.js");
 const { resendClient, senderFrom } = require("./resend.config.js");
 
-const MAIL_USER_INFO = process.env.ADMIN_EMAIL || "Admin@mobiletrends.ng";
+const MAIL_USER_INFO = process.env.ADMIN_EMAIL || "Mobiletrendsltd@gmail.com";
 const FRONTEND_URL = process.env.FRONTEND_URL || "https://mobiletrends.ng";
 
 // Unified Resend sender helper
@@ -29,6 +29,7 @@ const sendWithResend = async ({ to, subject, html }, contextLabel) => {
     const { data, error } = await resendClient.emails.send({
       from: senderFrom,
       to: recipients,
+      replyTo: MAIL_USER_INFO,
       subject,
       html,
     });

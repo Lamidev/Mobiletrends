@@ -6,7 +6,7 @@ export const siteConfig = {
   logo: "/logo.jpg",
   contact: {
     phones: ["08034378180", "08142528191"],
-    email: "Admin@mobiletrends.ng",
+    email: "Mobiletrendsltd@gmail.com",
     offices: [
       {
         title: "Office 1",
