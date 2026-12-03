@@ -74,8 +74,8 @@ function ShoppingCheckout() {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  const { cartItems } = useSelector((state) => state.shopCart);
-  const { user, isAuthenticated } = useSelector((state) => state.auth);
+  const { cartItems, isLoading: cartLoading } = useSelector((state) => state.shopCart);
+  const { user, isAuthenticated, isCheckingAuth } = useSelector((state) => state.auth);
   const { approvalURL } = useSelector((state) => state.shopOrder);
   const { addressList = [] } = useSelector(
     (state) => state.shopAddress || state.address || {}
@@ -109,13 +109,16 @@ function ShoppingCheckout() {
     freeDeliveryThreshold: 0,
     estimatedDaysLocal: "Same Day Delivery (Akure & Ondo)",
     estimatedDaysNationwide: "1-2 Business Days (Nationwide)",
+    stateFees: [],
   });
 
   const currentUserId = user?.id || user?.Id || user?._id;
 
   // Load cart items, addresses & live dynamic delivery settings on mount
   useEffect(() => {
-    dispatch(fetchCartItems());
+    if (!isCheckingAuth) {
+      dispatch(fetchCartItems());
+    }
     fetchDeliverySettings().then((settings) => {
       if (settings) {
         setDeliverySettings({
@@ -126,13 +129,14 @@ function ShoppingCheckout() {
             settings.estimatedDaysLocal || settings.estimatedDaysLagos || "Same Day Delivery (Akure & Ondo)",
           estimatedDaysNationwide:
             settings.estimatedDaysNationwide || settings.estimatedDaysOutside || "1-2 Business Days (Nationwide)",
+          stateFees: Array.isArray(settings.stateFees) ? settings.stateFees : [],
         });
       }
     });
     if (currentUserId) {
       dispatch(fetchAllAddresses(currentUserId));
     }
-  }, [dispatch, currentUserId]);
+  }, [dispatch, currentUserId, isCheckingAuth]);
 
   // Sync user profile data to address form when auth loads
   useEffect(() => {
@@ -398,6 +402,16 @@ function ShoppingCheckout() {
       });
     }
   };
+
+  // Loading state while auth / cart syncs (prevents false "Your Cart is Empty" flash)
+  if ((isCheckingAuth || cartLoading) && (!cartItems || cartItems.length === 0)) {
+    return (
+      <div className="font-body min-h-[60vh] flex flex-col items-center justify-center px-4 text-center">
+        <div className="w-8 h-8 rounded-full border-2 border-gray-200 border-t-[#111344] animate-spin mb-3" />
+        <p className="text-xs sm:text-sm text-gray-500 font-medium">Loading your bag...</p>
+      </div>
+    );
+  }
 
   // Empty cart view
   if (!cartItems || cartItems.length === 0) {

@@ -1,63 +1,6 @@
 'use client';
-// import { useEffect } from "react";
-// import { useDispatch, useSelector } from "react-redux";
-// import {
-//   getOrCreateSessionId,
-//   clearSessionId,
-// } from "@/components/utils/session";
-// import { fetchCartItems, mergeCarts } from "@/store/shop/cart-slice";
 
-// const AuthListener = () => {
-//   const dispatch = useDispatch();
-//   const { user } = useSelector((state) => state.auth);
-
-//   useEffect(() => {
-//     const handleAuthChange = async () => {
-//       console.log('AuthListener: User changed', user?.id);
-      
-//       if (user?.id) {
-//         try {
-//           const sessionId = getOrCreateSessionId();
-//           console.log('AuthListener: Session ID', sessionId);
-
-//           if (sessionId && sessionId.startsWith('guest_')) {
-//             console.log('AuthListener: Merging guest cart to user cart');
-//             const result = await dispatch(mergeCarts({ userId: user.id })).unwrap();
-//             console.log('AuthListener: Merge result', result);
-
-//             if (result.success) {
-//               console.log('AuthListener: Cart merged successfully, clearing session');
-//               clearSessionId();
-//             }
-//           }
-
-//           // Always fetch the latest cart after merge attempt
-//           console.log('AuthListener: Fetching cart items');
-//           await dispatch(fetchCartItems()).unwrap();
-//           console.log('AuthListener: Cart fetched successfully');
-          
-//         } catch (error) {
-//           console.error('AuthListener: Error during cart merge:', error);
-//           // Still try to fetch cart items even if merge fails
-//           await dispatch(fetchCartItems()).unwrap();
-//         }
-//       } else if (user === null) {
-//         console.log('AuthListener: User logged out, clearing session');
-//         clearSessionId();
-//         // Fetch cart for guest user
-//         await dispatch(fetchCartItems()).unwrap();
-//       }
-//     };
-
-//     handleAuthChange();
-//   }, [dispatch, user]);
-
-//   return null;
-// };
-
-// export default AuthListener;
-
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   getOrCreateSessionId,
@@ -67,11 +10,16 @@ import { fetchCartItems, mergeCarts } from "@/store/shop/cart-slice";
 
 const AuthListener = () => {
   const dispatch = useDispatch();
-  const { user } = useSelector((state) => state.auth);
+  const { user, isCheckingAuth } = useSelector((state) => state.auth);
+  const wasAuthenticatedRef = useRef(false);
 
   useEffect(() => {
+    // Wait until initial checkAuth() finishes so we don't wipe guest session or fetch wrong cart
+    if (isCheckingAuth) return;
+
     const handleAuthChange = async () => {
       if (user?.id) {
+        wasAuthenticatedRef.current = true;
         try {
           const sessionId = getOrCreateSessionId();
 
@@ -80,23 +28,27 @@ const AuthListener = () => {
               mergeCarts({ userId: user.id })
             ).unwrap();
 
-            if (result.success) {
+            if (result?.success) {
               clearSessionId();
             }
           }
 
           await dispatch(fetchCartItems()).unwrap();
-        } catch (error) {
+        } catch {
           await dispatch(fetchCartItems()).unwrap();
         }
-      } else if (user === null) {
-        clearSessionId();
+      } else {
+        // Only clear guest session if user explicitly logged out from an authenticated session
+        if (wasAuthenticatedRef.current) {
+          wasAuthenticatedRef.current = false;
+          clearSessionId();
+        }
         await dispatch(fetchCartItems()).unwrap();
       }
     };
 
     handleAuthChange();
-  }, [dispatch, user]);
+  }, [dispatch, user, isCheckingAuth]);
 
   return null;
 };
