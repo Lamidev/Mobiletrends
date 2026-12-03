@@ -239,10 +239,10 @@ function ShoppingCheckout() {
       return;
     }
 
-    if (!addressForm.address.trim()) {
+    if (!addressForm.address.trim() || addressForm.address.trim().length < 5) {
       toast({
-        title: "House / Street address required",
-        description: "Please enter your delivery street address.",
+        title: "Complete street address required",
+        description: "Please enter your full delivery street address (at least 5 characters).",
         variant: "destructive",
       });
       return;
@@ -263,7 +263,7 @@ function ShoppingCheckout() {
       });
       return;
     }
-    if (!addressForm.fullName.trim()) {
+    if (!addressForm.fullName.trim() || addressForm.fullName.trim().length < 2) {
       toast({
         title: "Recipient name required",
         description: "Please enter the recipient full name.",
@@ -271,10 +271,11 @@ function ShoppingCheckout() {
       });
       return;
     }
-    if (!addressForm.phone.trim()) {
+    const phoneDigits = addressForm.phone.replace(/\D/g, "");
+    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
       toast({
-        title: "Delivery phone required",
-        description: "Our dispatch rider needs your contact phone number.",
+        title: "Valid phone number required",
+        description: "Please enter a valid 10–15 digit phone number so our dispatch rider can reach you.",
         variant: "destructive",
       });
       return;

@@ -191,6 +191,7 @@ exports.sendAdminNewOrderNotification = async (order) => {
         <p><strong>Customer (${customerType}):</strong> ${order.addressInfo?.fullName || "N/A"} (${order.payerId || order.addressInfo?.email || "N/A"})</p>
         <p><strong>Phone:</strong> ${order.addressInfo?.phone || "N/A"}</p>
         <p><strong>Delivery Address:</strong> ${order.addressInfo?.address || ""}, ${order.addressInfo?.lga || ""}, ${order.addressInfo?.state || ""}</p>
+        ${order.addressInfo?.notes ? `<p><strong>Delivery Notes:</strong> ${order.addressInfo.notes}</p>` : ""}
         <h3>Items Ordered:</h3>
         <ul>${itemsHtml}</ul>
         <p><a href="${FRONTEND_URL}/admin/orders" style="display:inline-block;padding:10px 18px;background:#111344;color:#fff;text-decoration:none;border-radius:6px;">Open Admin Orders</a></p>

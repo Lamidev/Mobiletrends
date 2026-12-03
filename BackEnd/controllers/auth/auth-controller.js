@@ -98,6 +98,23 @@ const registerUser = async (req, res) => {
 
     const cleanEmail = email.toLowerCase().trim();
     const cleanUserName = userName.trim();
+    const emailFormatRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailFormatRegex.test(cleanEmail)) {
+      return res.status(400).json({ success: false, message: "Please enter a valid email address" });
+    }
+    if (cleanUserName.length < 2) {
+      return res.status(400).json({ success: false, message: "Name must be at least 2 characters" });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ success: false, message: "Password must be at least 6 characters" });
+    }
+    if (typeof phone === "string" && phone.trim()) {
+      const phoneDigits = phone.replace(/\D/g, "");
+      if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+        return res.status(400).json({ success: false, message: "Please enter a valid phone number" });
+      }
+    }
     const emailMatchRegex = new RegExp(`^${escapeRegex(cleanEmail)}$`, "i");
 
     // Check for existing user by email (case-insensitive)

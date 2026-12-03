@@ -53,10 +53,42 @@ const getOrderDetailsForAdmin = async (req, res) => {
   }
 };
 
+const normalizeOrderStatusKey = (status) => {
+  const s = String(status || "").toLowerCase().trim();
+  if (s.includes("deliver")) return "delivered";
+  if (s.includes("ship")) return "shipping";
+  if (s.includes("cancel") || s.includes("reject")) return "rejected";
+  if (s.includes("confirm")) return "confirmed";
+  return "pending";
+};
+
+const ALLOWED_TRANSITIONS = {
+  pending: ["rejected"], // Unpaid orders cannot be shipped/delivered manually
+  confirmed: ["shipping", "delivered", "rejected"],
+  shipping: ["delivered", "rejected"],
+  delivered: [], // Terminal state — cannot be reverted
+  rejected: [], // Terminal state — cannot be reverted
+};
+
 const updateOrderStatus = async (req, res) => {
   try {
     const { id } = req.params;
     const { orderStatus } = req.body;
+
+    if (typeof orderStatus !== "string" || !orderStatus.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "A valid order status is required.",
+      });
+    }
+
+    const targetStatus = normalizeOrderStatusKey(orderStatus);
+    if (!["confirmed", "shipping", "delivered", "rejected"].includes(targetStatus)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid order status value.",
+      });
+    }
 
     const order = await Order.findById(id);
 
@@ -67,9 +99,49 @@ const updateOrderStatus = async (req, res) => {
       });
     }
 
+    const currentStatus = normalizeOrderStatusKey(order.orderStatus);
+
+    if (currentStatus === targetStatus) {
+      return res.status(400).json({
+        success: false,
+        message: `Order is already marked as ${currentStatus}.`,
+      });
+    }
+
+    if (currentStatus === "delivered") {
+      return res.status(400).json({
+        success: false,
+        message: "Delivered orders are finalized and cannot be changed.",
+      });
+    }
+
+    if (currentStatus === "rejected") {
+      return res.status(400).json({
+        success: false,
+        message: "Cancelled orders are finalized and cannot be reopened.",
+      });
+    }
+
+    // Prevent shipping or delivering an unpaid order
+    const isPaid = String(order.paymentStatus || "").toLowerCase() === "paid";
+    if (!isPaid && targetStatus !== "rejected") {
+      return res.status(400).json({
+        success: false,
+        message: "Unpaid orders cannot be marked as confirmed, shipped, or delivered.",
+      });
+    }
+
+    const allowedNext = ALLOWED_TRANSITIONS[currentStatus] || [];
+    if (!allowedNext.includes(targetStatus)) {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot move order backwards from "${currentStatus}" to "${targetStatus}".`,
+      });
+    }
+
     const updatedOrder = await Order.findByIdAndUpdate(
       id,
-      { orderStatus, orderUpdateDate: new Date() },
+      { orderStatus: targetStatus, orderUpdateDate: new Date() },
       { new: true }
     );
 

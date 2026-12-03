@@ -108,6 +108,33 @@ const addProduct = async (req, res) => {
         message: "Product title is required",
       });
     }
+    if (!category || !String(category).trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Product category is required",
+      });
+    }
+    if (!brand || !String(brand).trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Product brand is required",
+      });
+    }
+
+    const parsedPrice = parseSafeNumber(price, 0);
+    const parsedSalePrice = parseSafeNumber(salePrice, 0);
+    if (parsedPrice <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Product price must be greater than ₦0",
+      });
+    }
+    if (parsedSalePrice > 0 && parsedSalePrice > parsedPrice) {
+      return res.status(400).json({
+        success: false,
+        message: "Sale price cannot be higher than the regular price",
+      });
+    }
 
     const imgArray =
       Array.isArray(images) && images.length > 0
@@ -116,6 +143,13 @@ const addProduct = async (req, res) => {
         ? [image]
         : [];
     const primaryImage = imgArray[0] || image || "";
+
+    if (!primaryImage) {
+      return res.status(400).json({
+        success: false,
+        message: "Please upload at least one product image",
+      });
+    }
 
     const validConditions = ["Brand New", "UK-Used", "Premium Used"];
     const resolvedCondition = validConditions.includes(String(condition || "").trim())
@@ -194,10 +228,24 @@ const editProduct = async (req, res) => {
       findProduct.brand = String(brand).trim();
     }
     if (price !== undefined) {
-      findProduct.price = parseSafeNumber(price, 0);
+      const nextPrice = parseSafeNumber(price, 0);
+      if (nextPrice <= 0) {
+        return res.status(400).json({
+          success: false,
+          message: "Product price must be greater than ₦0",
+        });
+      }
+      findProduct.price = nextPrice;
     }
     if (salePrice !== undefined) {
-      findProduct.salePrice = parseSafeNumber(salePrice, 0);
+      const nextSalePrice = parseSafeNumber(salePrice, 0);
+      if (nextSalePrice > 0 && nextSalePrice > findProduct.price) {
+        return res.status(400).json({
+          success: false,
+          message: "Sale price cannot be higher than the regular price",
+        });
+      }
+      findProduct.salePrice = nextSalePrice;
     }
     if (totalStock !== undefined) {
       findProduct.totalStock = parseSafeNumber(totalStock, 0);

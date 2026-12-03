@@ -9,8 +9,19 @@ const addAddress = async (req, res) => {
     if (!targetUserId || !fullName || !address || !lga || !state || !phone || !country) {
       return res.status(400).json({
         success: false,
-        message: "Invalid data provided!",
+        message: "All required delivery address fields must be completed.",
       });
+    }
+
+    const phoneDigits = String(phone).replace(/\D/g, "");
+    if (String(fullName).trim().length < 2) {
+      return res.status(400).json({ success: false, message: "Full name must be at least 2 characters." });
+    }
+    if (String(address).trim().length < 5) {
+      return res.status(400).json({ success: false, message: "Please enter a complete street address." });
+    }
+    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+      return res.status(400).json({ success: false, message: "Please enter a valid phone number (10–15 digits)." });
     }
 
     if (userId && req.userId && req.userId !== userId && req.userRole !== "admin") {

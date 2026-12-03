@@ -126,17 +126,55 @@ const createOrder = async (req, res) => {
       });
     }
 
-    if (!payerId || typeof payerId !== "string" || !payerId.includes("@")) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!payerId || typeof payerId !== "string" || !emailRegex.test(payerId.trim())) {
       return res.status(400).json({
         success: false,
         message: "A valid payer email address is required",
       });
     }
 
-    if (!addressInfo || !addressInfo.state || !String(addressInfo.state).trim()) {
+    if (!addressInfo || typeof addressInfo !== "object") {
+      return res.status(400).json({
+        success: false,
+        message: "Delivery address information is required",
+      });
+    }
+
+    const cleanFullName = String(addressInfo.fullName || "").trim();
+    const cleanAddress = String(addressInfo.address || "").trim();
+    const cleanLga = String(addressInfo.lga || "").trim();
+    const cleanState = String(addressInfo.state || "").trim();
+    const phoneDigits = String(addressInfo.phone || "").replace(/\D/g, "");
+
+    if (cleanFullName.length < 2) {
+      return res.status(400).json({
+        success: false,
+        message: "Recipient full name is required (at least 2 characters)",
+      });
+    }
+    if (cleanAddress.length < 5) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a complete delivery street address",
+      });
+    }
+    if (!cleanLga) {
+      return res.status(400).json({
+        success: false,
+        message: "City / LGA is required",
+      });
+    }
+    if (!cleanState) {
       return res.status(400).json({
         success: false,
         message: "Delivery state is required",
+      });
+    }
+    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid phone number (10–15 digits)",
       });
     }
 

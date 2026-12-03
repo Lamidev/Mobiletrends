@@ -356,45 +356,76 @@ function AdminOrderDetailsView({ orderDetails, isLoadingOrder = false }) {
               </span>
             </div>
 
-            <form
-              onSubmit={handleUpdateStatus}
-              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5"
-            >
-              <select
-                value={selectedStatus}
-                onChange={(e) => setSelectedStatus(e.target.value)}
-                className="flex-1 bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#111344]/15 focus:border-[#111344]"
-              >
-                <option value="">Select new status...</option>
-                <option value="confirmed">
-                  Confirmed (Packaging & Testing)
-                </option>
-                <option value="shipping">
-                  Shipped (Dispatched to Courier / Rider)
-                </option>
-                <option value="delivered">
-                  Delivered (Handed over to Customer)
-                </option>
-                <option value="rejected">
-                  Cancelled (Voided / Refunded)
-                </option>
-              </select>
+            {(() => {
+              const s = (orderDetails?.orderStatus || "pending").toLowerCase();
+              const isPaid = paymentStatusLower === "paid";
+              const isDelivered = s.includes("deliver");
+              const isCancelled = s.includes("cancel") || s.includes("reject");
+              const isShipped = s.includes("ship");
 
-              <Button
-                type="submit"
-                disabled={isUpdating || !selectedStatus}
-                className="h-10 sm:h-[42px] px-5 bg-[#111344] hover:bg-[#0C1172] text-white text-xs sm:text-sm font-semibold rounded-xl shrink-0"
-              >
-                {isUpdating ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Updating...
-                  </>
-                ) : (
-                  "Update Status"
-                )}
-              </Button>
-            </form>
+              if (isDelivered || isCancelled) {
+                return (
+                  <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200/80 text-xs sm:text-sm text-gray-600">
+                    This order is <strong className="text-[#111344]">{isDelivered ? "Delivered" : "Cancelled"}</strong> and locked — status can no longer be reverted.
+                  </div>
+                );
+              }
+
+              const availableOptions = !isPaid
+                ? [{ value: "rejected", label: "Cancelled (Voided / Unpaid)" }]
+                : isShipped
+                ? [
+                    { value: "delivered", label: "Delivered (Handed over to Customer)" },
+                    { value: "rejected", label: "Cancelled (Voided / Refunded)" },
+                  ]
+                : [
+                    { value: "shipping", label: "Shipped (Dispatched to Courier / Rider)" },
+                    { value: "delivered", label: "Delivered (Handed over to Customer)" },
+                    { value: "rejected", label: "Cancelled (Voided / Refunded)" },
+                  ];
+
+              return (
+                <>
+                  {!isPaid && (
+                    <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200/70 rounded-xl px-3 py-2">
+                      Payment has not been confirmed yet. Only cancellation is available until payment is verified.
+                    </p>
+                  )}
+                  <form
+                    onSubmit={handleUpdateStatus}
+                    className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5"
+                  >
+                    <select
+                      value={selectedStatus}
+                      onChange={(e) => setSelectedStatus(e.target.value)}
+                      className="flex-1 bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#111344]/15 focus:border-[#111344]"
+                    >
+                      <option value="">Select next status...</option>
+                      {availableOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+
+                    <Button
+                      type="submit"
+                      disabled={isUpdating || !selectedStatus}
+                      className="h-10 sm:h-[42px] px-5 bg-[#111344] hover:bg-[#0C1172] text-white text-xs sm:text-sm font-semibold rounded-xl shrink-0"
+                    >
+                      {isUpdating ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Updating...
+                        </>
+                      ) : (
+                        "Update Status"
+                      )}
+                    </Button>
+                  </form>
+                </>
+              );
+            })()}
           </div>
         </div>
 
