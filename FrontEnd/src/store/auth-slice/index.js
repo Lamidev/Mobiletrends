@@ -32,7 +32,10 @@ function clearStoredToken() {
   if (typeof window === "undefined") return;
   try {
     localStorage.removeItem("token");
+    localStorage.removeItem("currentOrderId");
+    localStorage.removeItem("currentOrderReference");
     sessionStorage.removeItem("token");
+    sessionStorage.removeItem("lastConfirmedOrderId");
   } catch {
     // ignore storage errors
   }

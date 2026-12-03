@@ -98,9 +98,10 @@ const registerUser = async (req, res) => {
 
     const cleanEmail = email.toLowerCase().trim();
     const cleanUserName = userName.trim();
+    const emailMatchRegex = new RegExp(`^${escapeRegex(cleanEmail)}$`, "i");
 
-    // Check for existing user by email
-    const checkUserEmail = await User.findOne({ email: cleanEmail });
+    // Check for existing user by email (case-insensitive)
+    const checkUserEmail = await User.findOne({ email: { $regex: emailMatchRegex } });
     if (checkUserEmail) {
       return res.status(400).json({ success: false, message: "A user with this email already exists" });
     }
@@ -201,6 +202,7 @@ const verifyEmail = async (req, res) => {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+      path: "/",
     });
 
     res.status(200).json({ success: true, message: "Email verified successfully" });
@@ -220,7 +222,10 @@ const loginUser = async (req, res) => {
       return res.status(401).json({ success: false, message: "Invalid email or password" });
     }
 
-    const user = await User.findOne({ email: email.toLowerCase().trim() });
+    const cleanEmail = email.toLowerCase().trim();
+    const user = await User.findOne({
+      email: { $regex: new RegExp(`^${escapeRegex(cleanEmail)}$`, "i") },
+    });
 
     // Security: Use generic error message to prevent account enumeration
     if (!user) {
@@ -260,11 +265,11 @@ const loginUser = async (req, res) => {
  */
 const logoutUser = (req, res) => {
   res
-    .cookie("token", "", {
+    .clearCookie("token", {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-      expires: new Date(0),
+      path: "/",
     })
     .status(200)
     .json({ success: true, message: "Logged out successfully" });
@@ -281,7 +286,10 @@ const forgotPassword = async (req, res) => {
   }
 
   try {
-    const user = await User.findOne({ email: email.toLowerCase().trim() });
+    const cleanEmail = email.toLowerCase().trim();
+    const user = await User.findOne({
+      email: { $regex: new RegExp(`^${escapeRegex(cleanEmail)}$`, "i") },
+    });
 
     if (!user) {
       return res.status(200).json({
@@ -438,11 +446,14 @@ const updateProfile = async (req, res) => {
     }
 
     if (email && email.trim() && email.trim().toLowerCase() !== user.email.toLowerCase()) {
-      const existing = await User.findOne({ email: email.trim().toLowerCase() });
+      const cleanNewEmail = email.trim().toLowerCase();
+      const existing = await User.findOne({
+        email: { $regex: new RegExp(`^${escapeRegex(cleanNewEmail)}$`, "i") },
+      });
       if (existing && existing._id.toString() !== user._id.toString()) {
         return res.status(400).json({ success: false, message: "Email is already in use by another account" });
       }
-      user.email = email.trim().toLowerCase();
+      user.email = cleanNewEmail;
     }
 
     await user.save();
