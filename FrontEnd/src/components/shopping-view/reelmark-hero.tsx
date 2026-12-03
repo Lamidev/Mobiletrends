@@ -21,7 +21,7 @@ const STOCK_GADGET_CARDS: HeroGadgetCard[] = [
     id: 'stock-1',
     title: 'iPhone 16 Pro Max',
     category: 'Smartphones',
-    image: 'https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=900&q=85',
+    image: '/products/iphone-duo.jpg',
   },
   {
     id: 'stock-2',

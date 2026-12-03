@@ -78,7 +78,7 @@ const whyChooseUs = [
   {
     icon: ShieldCheck,
     title: "Secure Payment",
-    description: "100% secure payment processing with multi-layer encryption via Paystack.",
+    description: "100% secure payment processing with multi-layer encryption via Bachs.",
     color: "text-green-500",
     bg: "bg-green-50",
   },

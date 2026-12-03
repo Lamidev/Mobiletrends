@@ -64,7 +64,7 @@ function ShoppingOrderDetailsView({ orderDetails }) {
   if (!orderDetails) return null;
 
   return (
-    <DialogContent className="font-manrope sm:max-w-[650px] max-h-[90vh] overflow-y-auto rounded-[24px] p-6 sm:p-7 border border-[#e5e7eb] shadow-xl">
+    <DialogContent className="font-body sm:max-w-[650px] max-h-[90vh] overflow-y-auto rounded-[24px] p-6 sm:p-7 border border-[#e5e7eb] shadow-xl">
       <motion.div
         initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}

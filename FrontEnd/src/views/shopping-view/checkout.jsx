@@ -401,7 +401,7 @@ function ShoppingCheckout() {
   // Empty cart view
   if (!cartItems || cartItems.length === 0) {
     return (
-      <div className="font-manrope min-h-[60vh] flex flex-col items-center justify-center px-4 text-center max-w-md mx-auto">
+      <div className="font-body min-h-[60vh] flex flex-col items-center justify-center px-4 text-center max-w-md mx-auto">
         <div className="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 mb-4">
           <AlertCircle className="w-7 h-7" />
         </div>
@@ -420,7 +420,7 @@ function ShoppingCheckout() {
   }
 
   return (
-    <div className="font-manrope bg-[#f8fafc]/50 min-h-screen py-5 sm:py-8 lg:py-10">
+    <div className="font-body bg-[#f8fafc]/50 min-h-screen py-5 sm:py-8 lg:py-10">
       <div className="container mx-auto px-3.5 sm:px-6 max-w-6xl">
         {/* Header Row & Clean 2-Step Pill Bar */}
         <div className="mb-5 sm:mb-7">

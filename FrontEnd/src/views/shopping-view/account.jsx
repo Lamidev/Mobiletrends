@@ -698,7 +698,7 @@ function ShoppingAccount() {
   );
 
   return (
-    <div className="font-manrope min-h-screen bg-[#fafaf8] py-4 sm:py-10 px-2.5 sm:px-6 lg:px-8">
+    <div className="font-body min-h-screen bg-[#fafaf8] py-4 sm:py-10 px-2.5 sm:px-6 lg:px-8">
       {/* ======================================================== */}
       {/* DESKTOP LAYOUT (lg: and above) -> 2 COLUMN SIDEBAR VIEW  */}
       {/* ======================================================== */}
@@ -990,7 +990,7 @@ function ShoppingAccount() {
       {/* POP-UP MODAL 1: EDIT NAME                                */}
       {/* ======================================================== */}
       <Dialog open={isNameModalOpen} onOpenChange={setIsNameModalOpen}>
-        <DialogContent className="rounded-[24px] max-w-[92vw] sm:max-w-[420px] p-6 font-manrope">
+        <DialogContent className="rounded-[24px] max-w-[92vw] sm:max-w-[420px] p-6 font-body">
           <DialogHeader className="space-y-1">
             <DialogTitle className="text-xl font-bold text-[#0f172a]">
               Edit Name
@@ -1040,7 +1040,7 @@ function ShoppingAccount() {
       {/* POP-UP MODAL 2: EDIT EMAIL                               */}
       {/* ======================================================== */}
       <Dialog open={isEmailModalOpen} onOpenChange={setIsEmailModalOpen}>
-        <DialogContent className="rounded-[24px] max-w-[92vw] sm:max-w-[420px] p-6 font-manrope">
+        <DialogContent className="rounded-[24px] max-w-[92vw] sm:max-w-[420px] p-6 font-body">
           <DialogHeader className="space-y-1">
             <DialogTitle className="text-xl font-bold text-[#0f172a]">
               Edit Email Address
@@ -1090,7 +1090,7 @@ function ShoppingAccount() {
       {/* POP-UP MODAL 3: CHANGE PASSWORD                          */}
       {/* ======================================================== */}
       <Dialog open={isPasswordModalOpen} onOpenChange={setIsPasswordModalOpen}>
-        <DialogContent className="rounded-[24px] max-w-[92vw] sm:max-w-[420px] p-6 font-manrope">
+        <DialogContent className="rounded-[24px] max-w-[92vw] sm:max-w-[420px] p-6 font-body">
           <DialogHeader className="space-y-1">
             <DialogTitle className="text-xl font-bold text-[#0f172a]">
               Change Password
@@ -1168,7 +1168,7 @@ function ShoppingAccount() {
       {/* POP-UP MODAL 4: EDIT DELIVERY ADDRESS                    */}
       {/* ======================================================== */}
       <Dialog open={isAddressModalOpen} onOpenChange={setIsAddressModalOpen}>
-        <DialogContent className="rounded-[24px] max-w-[92vw] sm:max-w-[460px] p-6 sm:p-7 font-manrope">
+        <DialogContent className="rounded-[24px] max-w-[92vw] sm:max-w-[460px] p-6 sm:p-7 font-body">
           <DialogHeader className="space-y-1 text-left">
             <DialogTitle className="text-xl sm:text-2xl font-bold text-[#0f172a]">
               {selectedAddressToEdit ? "Edit Delivery Address" : "Add Delivery Address"}
@@ -1265,7 +1265,7 @@ function ShoppingAccount() {
       {/* LOGOUT CONFIRMATION DIALOG                               */}
       {/* ======================================================== */}
       <Dialog open={isLogoutDialogOpen} onOpenChange={setIsLogoutDialogOpen}>
-        <DialogContent className="rounded-[20px] max-w-[90vw] sm:max-w-[400px] p-6 font-manrope">
+        <DialogContent className="rounded-[20px] max-w-[90vw] sm:max-w-[400px] p-6 font-body">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold text-center text-[#0f172a]">
               Confirm Logout

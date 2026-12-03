@@ -334,7 +334,7 @@ export default function ProductDetailView({ product, isDialog = false, onClose }
   if (!product) return null;
 
   return (
-    <div className="font-manrope text-[#20231e]">
+    <div className="font-body text-[#20231e]">
       {/* Breadcrumbs */}
       <nav className="flex items-center gap-1.5 text-[11px] sm:text-[12px] font-semibold text-[#62665d] mb-4 sm:mb-6 overflow-x-auto whitespace-nowrap [scrollbar-width:none] pr-8 sm:pr-0">
         <a href="/" className="hover:text-[#111344] transition-colors shrink-0">

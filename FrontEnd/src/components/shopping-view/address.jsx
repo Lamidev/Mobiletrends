@@ -154,7 +154,7 @@ function Address({ setCurrentSelectedAddress, selectedId }) {
     addressList.find((a) => a._id === selectedId?._id) || addressList[0];
 
   return (
-    <div className="font-manrope space-y-4">
+    <div className="font-body space-y-4">
       {isLoading ? (
         <div className="py-6 flex items-center justify-center text-sm text-[#64748b]">
           <Loader2 className="w-5 h-5 animate-spin mr-2" />
@@ -249,7 +249,7 @@ function Address({ setCurrentSelectedAddress, selectedId }) {
 
       {/* Clean Modal Popup for Add / Update Address matching Profile specification */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="font-manrope rounded-[24px] sm:rounded-[24px] max-w-[480px] p-6 sm:p-7 border border-[#e5e7eb] shadow-xl">
+        <DialogContent className="font-body rounded-[24px] sm:rounded-[24px] max-w-[480px] p-6 sm:p-7 border border-[#e5e7eb] shadow-xl">
           <DialogHeader className="text-left space-y-1">
             <DialogTitle className="text-[20px] sm:text-[22px] font-bold text-[#0f172a]">
               {addressToEdit ? "Edit Delivery Address" : "Add Delivery Address"}

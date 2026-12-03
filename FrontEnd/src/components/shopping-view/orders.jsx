@@ -101,7 +101,7 @@ function ShoppingOrders() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 font-manrope">
+      <div className="flex flex-col items-center justify-center py-20 font-body">
         <div className="w-12 h-12 rounded-full border-2 border-gray-200 border-t-[#111344] animate-spin mb-3"></div>
         <p className="text-xs font-semibold text-[#64748b]">Loading your orders...</p>
       </div>
@@ -111,7 +111,7 @@ function ShoppingOrders() {
   if (!orderList || orderList.length === 0) {
     return (
       /* Empty State matching Wishlist card exactly */
-      <div className="font-manrope bg-white rounded-[20px] border border-[#e5e7eb] p-8 sm:p-12 text-center shadow-sm max-w-md mx-auto">
+      <div className="font-body bg-white rounded-[20px] border border-[#e5e7eb] p-8 sm:p-12 text-center shadow-sm max-w-md mx-auto">
         <div className="w-14 h-14 rounded-full bg-[#f8fafc] border border-[#e5e7eb] flex items-center justify-center mx-auto mb-3 text-[#94a3b8]">
           <ShoppingBag className="w-6 h-6" />
         </div>
@@ -132,7 +132,7 @@ function ShoppingOrders() {
   }
 
   return (
-    <div className="font-manrope space-y-4">
+    <div className="font-body space-y-4">
       {/* Header Info & Count */}
       <div className="flex items-center justify-between flex-wrap gap-2 pb-1">
         <span className="text-[12px] font-medium text-[#64748b]">
