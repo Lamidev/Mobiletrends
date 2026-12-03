@@ -29,8 +29,7 @@ function AuthLogin() {
 
       if (result?.success) {
         toast({
-          title: "Login successful!",
-          description: "Welcome back!",
+          title: "Welcome back",
         });
         setFormData(initialState);
       } else {

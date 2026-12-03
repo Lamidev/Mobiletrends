@@ -342,8 +342,7 @@ function ShoppingHome() {
       if (response.success) {
         await dispatch(fetchCartItems()).unwrap();
         toast({
-          title: "Product added to cart!",
-          description: "Item successfully added to your shopping cart.",
+          title: "Added to bag",
         });
       } else {
         toast({

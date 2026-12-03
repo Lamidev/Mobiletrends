@@ -205,9 +205,7 @@ function AdminFeatures() {
         }
         setSavedSuccess(true);
         toast({
-          title: "Delivery rates updated!",
-          description:
-            "Changes are live across checkout and server-side order verification.",
+          title: "Delivery rates saved",
         });
         setTimeout(() => setSavedSuccess(false), 3000);
       } else {

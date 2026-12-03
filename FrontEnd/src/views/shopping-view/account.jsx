@@ -332,8 +332,7 @@ function ShoppingAccount() {
       if (res?.payload?.success) {
         dispatch(fetchCartItems(currentUserId));
         toast({
-          title: "Added to Cart",
-          description: `${product.title} has been moved to your bag.`,
+          title: "Added to bag",
         });
       }
     });

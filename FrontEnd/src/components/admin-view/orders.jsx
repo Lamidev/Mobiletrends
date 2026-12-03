@@ -128,7 +128,6 @@ function AdminOrdersView() {
     setCurrentPage(1);
     toast({
       title: "Orders refreshed",
-      description: "Latest order data has been synchronized.",
     });
   };
 
@@ -148,7 +147,6 @@ function AdminOrdersView() {
       .then((res) => {
         toast({
           title: "Order deleted",
-          description: res?.message || "Order removed successfully",
         });
         dispatch(getAllOrdersForAdmin());
       })

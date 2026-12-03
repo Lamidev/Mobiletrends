@@ -97,8 +97,7 @@ export default function ProductPageView() {
       if (response?.success) {
         await dispatch(fetchCartItems()).unwrap();
         toast({
-          title: 'Added to cart!',
-          description: 'Product added to your cart.',
+          title: 'Added to bag',
         });
       }
     } catch (e) {

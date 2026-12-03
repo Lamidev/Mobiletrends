@@ -56,7 +56,6 @@ function UserCartItemsContent({ cartItem }) {
       if (data?.payload?.success) {
         toast({
           title: "Cart updated",
-          description: "Quantity updated successfully",
         });
       }
     });
@@ -73,7 +72,6 @@ function UserCartItemsContent({ cartItem }) {
       if (data?.payload?.success) {
         toast({
           title: "Item removed",
-          description: "Product removed from your cart",
         });
       }
       setIsDeleting(false);

@@ -118,9 +118,7 @@ function AdminOrderDetailsView({ orderDetails, isLoadingOrder = false }) {
           dispatch(getAllOrdersForAdmin());
           setSelectedStatus("");
           toast({
-            title: "Status updated & email sent",
-            description:
-              "Order status has been updated and an automated notification was emailed to the customer.",
+            title: "Order status updated",
           });
         } else {
           toast({

@@ -78,8 +78,7 @@ export default function ProductImageUpload({
 
       if (addedUrls.length > 0) {
         toast({
-          title: 'Upload successful',
-          description: `${addedUrls.length} image(s) uploaded.`,
+          title: addedUrls.length === 1 ? 'Image uploaded' : `${addedUrls.length} images uploaded`,
         });
       } else {
         throw new Error('No image URL returned from server');

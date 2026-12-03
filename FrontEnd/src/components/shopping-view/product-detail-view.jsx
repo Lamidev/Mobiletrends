@@ -317,8 +317,7 @@ export default function ProductDetailView({ product, isDialog = false, onClose }
       if (response?.success) {
         await dispatch(fetchCartItems()).unwrap();
         toast({
-          title: 'Added to cart!',
-          description: `${quantity} × ${product?.title} (${displayCondition}, ${chosenConfig}, ${selectedColor}) added to your cart.`,
+          title: 'Added to bag',
         });
         if (onClose) onClose();
       }
