@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
 import { Card } from "../ui/card";
 import {
   Table,
@@ -14,11 +15,8 @@ import {
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
-import AdminOrderDetailsView from "./order-details";
 import {
   getAllOrdersForAdmin,
-  getOrderDetailsForAdmin,
-  resetOrderDetails,
   deleteOrder,
 } from "@/store/admin/order-slice";
 import { useToast } from "@/components/ui/use-toast";
@@ -109,10 +107,10 @@ function normalizeStatusLabel(status) {
 
 function AdminOrdersView() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const { toast } = useToast();
-  const { orderList, orderDetails, isLoading } = useSelector((state) => state.adminOrder);
+  const { orderList, isLoading } = useSelector((state) => state.adminOrder);
 
-  const [openDetailsDialog, setOpenDetailsDialog] = useState(false);
   const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState(null);
 
@@ -125,10 +123,6 @@ function AdminOrdersView() {
     dispatch(getAllOrdersForAdmin());
   }, [dispatch]);
 
-  useEffect(() => {
-    if (orderDetails !== null) setOpenDetailsDialog(true);
-  }, [orderDetails]);
-
   const handleRefresh = () => {
     dispatch(getAllOrdersForAdmin());
     setCurrentPage(1);
@@ -139,7 +133,7 @@ function AdminOrdersView() {
   };
 
   const handleFetchOrderDetails = (id) => {
-    dispatch(getOrderDetailsForAdmin(id));
+    navigate(`/admin/orders/${id}`);
   };
 
   const handleConfirmDelete = (id) => {
@@ -694,17 +688,6 @@ function AdminOrdersView() {
           </div>
         )}
       </Card>
-
-      {/* Order Details Dialog */}
-      <Dialog
-        open={openDetailsDialog}
-        onOpenChange={(open) => {
-          setOpenDetailsDialog(open);
-          if (!open) dispatch(resetOrderDetails());
-        }}
-      >
-        <AdminOrderDetailsView orderDetails={orderDetails} onClose={() => setOpenDetailsDialog(false)} />
-      </Dialog>
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={openDeleteDialog} onOpenChange={setOpenDeleteDialog}>
