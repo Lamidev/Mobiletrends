@@ -456,7 +456,8 @@ const capturePayment = async (req, res) => {
     const session = await getCheckoutSession(sessionId);
 
     // Cross-check session ID and metadata.order_id against this order
-    if (session?.id && session.id !== order.paymentId) {
+    const verifiedSessionId = session?.checkout_id || session?.id;
+    if (verifiedSessionId && verifiedSessionId !== order.paymentId) {
       return res.status(400).json({
         success: false,
         paymentState: "failed",

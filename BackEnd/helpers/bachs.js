@@ -110,10 +110,13 @@ const createCheckoutSession = async ({
     body: payload,
   });
 
-  const session = response?.data && response.data.id ? response.data : response;
+  const session =
+    response?.data && (response.data.checkout_id || response.data.id)
+      ? response.data
+      : response;
 
   return {
-    id: session.id,
+    id: session.checkout_id || session.id,
     checkoutUrl: session.checkout_url || session.url,
     status: session.status,
     amount: session.amount,
@@ -135,7 +138,15 @@ const getCheckoutSession = async (sessionId) => {
     { method: "GET" }
   );
 
-  return response?.data && response.data.id ? response.data : response;
+  const session =
+    response?.data && (response.data.checkout_id || response.data.id)
+      ? response.data
+      : response;
+
+  return {
+    ...session,
+    id: session.checkout_id || session.id,
+  };
 };
 
 /**
