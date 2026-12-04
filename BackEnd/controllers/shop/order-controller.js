@@ -762,7 +762,9 @@ const getAllOrdersByUser = async (req, res) => {
       });
     }
 
-    const orders = await Order.find({ userId }).sort({ createdAt: -1 });
+    const orders = await Order.find({ userId, paymentStatus: "paid" })
+      .sort({ orderDate: -1, createdAt: -1 })
+      .lean();
 
     if (!orders.length) {
       return res.status(404).json({

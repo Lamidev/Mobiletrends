@@ -2,10 +2,12 @@ const Order = require("../../models/order");
 const User = require("../../models/users");
 const { sendOrderStatusUpdateEmail } = require("../../resend/emails");
 
-// Get all orders by user
+// Get all verified paid orders (excludes abandoned/unpaid checkout sessions)
 const getAllOrdersOfAllUsers = async (req, res) => {
   try {
-    const orders = await Order.find({}).sort({ orderDate: -1 }).lean();
+    const orders = await Order.find({ paymentStatus: "paid" })
+      .sort({ orderDate: -1 })
+      .lean();
 
     if (!orders.length) {
       return res.status(404).json({
@@ -177,10 +179,10 @@ const updateOrderStatus = async (req, res) => {
   }
 };
 
-// Get total number of orders
+// Get total number of verified paid orders
 const getTotalNumberOfOrders = async (req, res) => {
   try {
-    const totalOrders = await Order.countDocuments();
+    const totalOrders = await Order.countDocuments({ paymentStatus: "paid" });
 
     res.status(200).json({
       success: true,
