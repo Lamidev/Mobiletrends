@@ -13,7 +13,6 @@ const shopCartRouter = require("./routes/shop/cart-routes");
 const shopAddressesRouter = require("./routes/shop/address-routes");
 const shopOrderRouter = require("./routes/shop/order-routes");
 const shopSearchRouter = require("./routes/shop/search-routes");
-const shopReviewRouter = require("./routes/shop/review-routes");
 const commonFeaturesRouter = require("./routes/common/features-routes");
 const commonNewsletterRouter = require("./routes/common/newsletter-routes");
 const commonDeliverySettingsRouter = require("./routes/common/delivery-settings-routes");
@@ -161,7 +160,6 @@ mongoose
     app.use("/api/shop/address", shopAddressesRouter);
     app.use("/api/shop/order", shopOrderRouter);
     app.use("/api/shop/search", shopSearchRouter);
-    app.use("/api/shop/review", shopReviewRouter);
     app.use("/api/common/features", commonFeaturesRouter);
     app.use("/api/common/newsletter", commonNewsletterRouter);
     app.use("/api/common/delivery-settings", commonDeliverySettingsRouter);
@@ -177,9 +175,10 @@ mongoose
       });
     });
 
-    // Start the server
-    app.listen(PORT, () =>
-      console.log(`😍😍 Server is now running on port ${PORT} 🎉🥳`)
+    // Start the server bound strictly to localhost (all external traffic goes through Nginx HTTPS)
+    const HOST = process.env.HOST || "127.0.0.1";
+    app.listen(PORT, HOST, () =>
+      console.log(`😍😍 Server is now running on ${HOST}:${PORT} 🎉🥳`)
     );
   })
   .catch((error) => console.error("Failed to connect to MongoDB", error));

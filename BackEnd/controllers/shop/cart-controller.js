@@ -173,12 +173,14 @@ const fetchCartItems = async (req, res) => {
 
 const mergeCarts = async (req, res) => {
   try {
-    const { guestId, userId } = req.body;
+    const { guestId } = req.body;
+    // Always bind target userId to the authenticated JWT session (prevents cart hijacking)
+    const userId = req.userId;
 
-    if (!guestId || !userId) {
+    if (!guestId || !userId || typeof guestId !== "string" || !guestId.startsWith("guest_")) {
       return res.status(400).json({
         success: false,
-        message: "Guest ID and User ID are required!",
+        message: "Valid guest session ID and authenticated user are required!",
       });
     }
 

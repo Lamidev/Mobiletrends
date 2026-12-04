@@ -15,6 +15,14 @@ const { resendClient, senderFrom } = require("./resend.config.js");
 const MAIL_USER_INFO = process.env.ADMIN_EMAIL || "Mobiletrendsltd@gmail.com";
 const FRONTEND_URL = process.env.FRONTEND_URL || "https://mobiletrends.ng";
 
+const escapeHtml = (str) =>
+  String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
 // Unified Resend sender helper
 const sendWithResend = async ({ to, subject, html }, contextLabel) => {
   if (!resendClient) {
@@ -133,16 +141,16 @@ exports.sendReceiptEmail = async (email, order) => {
       .join("");
 
     const addressInfo = `
-      ${order.addressInfo?.fullName || ""}<br>
-      ${order.addressInfo?.address || ""}<br>
-      ${order.addressInfo?.lga || ""}<br>
-      ${order.addressInfo?.state || ""}<br>
-      ${order.addressInfo?.phone || ""}
+      ${escapeHtml(order.addressInfo?.fullName)}<br>
+      ${escapeHtml(order.addressInfo?.address)}<br>
+      ${escapeHtml(order.addressInfo?.lga)}<br>
+      ${escapeHtml(order.addressInfo?.state)}<br>
+      ${escapeHtml(order.addressInfo?.phone)}
     `;
 
     const html = ORDER_RECEIPT_TEMPLATE.replace(
       /{userName}/g,
-      order.payerId || order.addressInfo?.fullName || "Customer"
+      escapeHtml(order.payerId || order.addressInfo?.fullName || "Customer")
     )
       .replace(/{orderId}/g, formatOrderId(order._id))
       .replace(/{paymentStatus}/g, order.paymentStatus || "Confirmed")
@@ -175,7 +183,7 @@ exports.sendAdminNewOrderNotification = async (order) => {
     const itemsHtml = (order.cartItems || [])
       .map(
         (item) =>
-          `<li><strong>${item.title}</strong> × ${item.quantity} — ${formatNaira(
+          `<li><strong>${escapeHtml(item.title)}</strong> × ${Number(item.quantity || 1)} — ${formatNaira(
             Number(item.price || 0) * Number(item.quantity || 1)
           )}</li>`
       )
@@ -185,13 +193,13 @@ exports.sendAdminNewOrderNotification = async (order) => {
     const html = `
       <div style="font-family: Arial, sans-serif; color: #111827; max-width: 600px; margin: 0 auto;">
         <h2 style="color: #111344;">New Verified Paid Order (#${formatOrderId(order._id)})</h2>
-        <p><strong>Payment Gateway:</strong> ${(order.paymentMethod || "bachs").toUpperCase()} (Verified Paid)</p>
-        <p><strong>Bachs Session ID:</strong> ${order.paymentId || "N/A"}</p>
+        <p><strong>Payment Gateway:</strong> ${escapeHtml((order.paymentMethod || "bachs").toUpperCase())} (Verified Paid)</p>
+        <p><strong>Bachs Session ID:</strong> ${escapeHtml(order.paymentId || "N/A")}</p>
         <p><strong>Amount Paid:</strong> ${formatNaira(order.paidAmount || order.totalAmount)}</p>
-        <p><strong>Customer (${customerType}):</strong> ${order.addressInfo?.fullName || "N/A"} (${order.payerId || order.addressInfo?.email || "N/A"})</p>
-        <p><strong>Phone:</strong> ${order.addressInfo?.phone || "N/A"}</p>
-        <p><strong>Delivery Address:</strong> ${order.addressInfo?.address || ""}, ${order.addressInfo?.lga || ""}, ${order.addressInfo?.state || ""}</p>
-        ${order.addressInfo?.notes ? `<p><strong>Delivery Notes:</strong> ${order.addressInfo.notes}</p>` : ""}
+        <p><strong>Customer (${customerType}):</strong> ${escapeHtml(order.addressInfo?.fullName || "N/A")} (${escapeHtml(order.payerId || order.addressInfo?.email || "N/A")})</p>
+        <p><strong>Phone:</strong> ${escapeHtml(order.addressInfo?.phone || "N/A")}</p>
+        <p><strong>Delivery Address:</strong> ${escapeHtml(order.addressInfo?.address || "")}, ${escapeHtml(order.addressInfo?.lga || "")}, ${escapeHtml(order.addressInfo?.state || "")}</p>
+        ${order.addressInfo?.notes ? `<p><strong>Delivery Notes:</strong> ${escapeHtml(order.addressInfo.notes)}</p>` : ""}
         <h3>Items Ordered:</h3>
         <ul>${itemsHtml}</ul>
         <p><a href="${FRONTEND_URL}/admin/orders" style="display:inline-block;padding:10px 18px;background:#111344;color:#fff;text-decoration:none;border-radius:6px;">Open Admin Orders</a></p>
@@ -228,7 +236,7 @@ exports.sendNewsletterWelcomeEmail = async (email) => {
 exports.sendNewsletterAdminNotification = async (subscriberEmail) => {
   const html = ADMIN_NEWSLETTER_NOTIFICATION_TEMPLATE.replace(
     "{subscriberEmail}",
-    subscriberEmail
+    escapeHtml(subscriberEmail)
   ).replace("{subscriptionDate}", new Date().toLocaleString());
 
   return sendWithResend(

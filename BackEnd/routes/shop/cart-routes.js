@@ -25,12 +25,13 @@ const {
   deleteCartItem,
   updateCartItemQty,
 } = require("../../controllers/shop/cart-controller");
+const { authMiddleware } = require("../../controllers/auth/auth-controller");
 
 const router = express.Router();
 
 router.post("/add", addToCart);
 router.get("/get", fetchCartItems);
-router.post("/merge", mergeCarts);
+router.post("/merge", authMiddleware, mergeCarts);
 router.put("/update-cart", updateCartItemQty);
 router.delete("/delete", deleteCartItem);
 
