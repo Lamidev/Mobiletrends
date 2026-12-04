@@ -1,5 +1,76 @@
+const jwt = require("jsonwebtoken");
 const Cart = require("../../models/cart");
 const Product = require("../../models/products");
+
+/**
+ * Extracts verified userId from JWT cookie or Authorization Bearer header (if present).
+ */
+function getVerifiedJwtUserId(req) {
+  let token = req.cookies?.token;
+  if (!token || token === "undefined" || token === "null") {
+    const authHeader = req.headers?.authorization;
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      const bearer = authHeader.split(" ")[1];
+      if (bearer && bearer !== "undefined" && bearer !== "null") {
+        token = bearer;
+      }
+    }
+  }
+  if (!token) return null;
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    return decoded?.userId ? String(decoded.userId) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Zero-trust cart ownership check:
+ * - Guest carts ("guest_...") are allowed for unauthenticated sessions.
+ * - Registered user carts require a valid JWT matching that userId.
+ */
+function authorizeCartOwner(req, requestedUserId) {
+  if (!requestedUserId || typeof requestedUserId !== "string") {
+    return { ok: false, status: 400, message: "Valid userId is required" };
+  }
+  const cleanId = requestedUserId.trim();
+  if (cleanId.startsWith("guest_")) {
+    return { ok: true, userId: cleanId, isGuest: true };
+  }
+  const jwtUserId = getVerifiedJwtUserId(req);
+  if (!jwtUserId) {
+    return { ok: false, status: 401, message: "Authentication required to access member cart" };
+  }
+  if (jwtUserId !== cleanId) {
+    return { ok: false, status: 403, message: "Forbidden: Cannot access another user's cart" };
+  }
+  return { ok: true, userId: jwtUserId, isGuest: false };
+}
+
+/**
+ * Compute authoritative unit price strictly from MongoDB product & variant data (never trust client price).
+ */
+function resolveAuthoritativePrice(product, { selectedRam = "", selectedStorage = "" }) {
+  let unitPrice = 0;
+  if (selectedRam && selectedStorage && Array.isArray(product.laptopVariants)) {
+    const matched = product.laptopVariants.find(
+      (v) => v.ram === selectedRam && v.storage === selectedStorage
+    );
+    if (matched) {
+      unitPrice = matched.salePrice > 0 ? matched.salePrice : matched.price;
+    }
+  } else if (selectedStorage && Array.isArray(product.storageVariants)) {
+    const matched = product.storageVariants.find((v) => v.size === selectedStorage);
+    if (matched) {
+      unitPrice = matched.salePrice > 0 ? matched.salePrice : matched.price;
+    }
+  }
+  if (!unitPrice || unitPrice <= 0) {
+    unitPrice = product.salePrice > 0 ? product.salePrice : product.price;
+  }
+  return Number(unitPrice) || 0;
+}
 
 function formatCartItems(items) {
   return items.map((item) => {
@@ -39,7 +110,17 @@ const addToCart = async (req, res) => {
       price,
     } = req.body;
 
-    if (!userId || !productId || quantity <= 0) {
+    const authCheck = authorizeCartOwner(req, userId);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({
+        success: false,
+        message: authCheck.message,
+      });
+    }
+    const safeUserId = authCheck.userId;
+    const safeQty = parseInt(quantity, 10);
+
+    if (!productId || !Number.isInteger(safeQty) || safeQty <= 0 || safeQty > 50) {
       return res.status(400).json({
         success: false,
         message: "Invalid data provided!",
@@ -55,22 +136,21 @@ const addToCart = async (req, res) => {
       });
     }
 
-    let cart = await Cart.findOne({ userId });
+    let cart = await Cart.findOne({ userId: safeUserId });
 
     if (!cart) {
       cart = new Cart({
-        userId,
+        userId: safeUserId,
         items: [],
-        isGuest: isGuest,
+        isGuest: authCheck.isGuest,
       });
     }
 
-    const itemPrice =
-      price != null && !isNaN(price)
-        ? Number(price)
-        : product.salePrice > 0
-        ? product.salePrice
-        : product.price;
+    // Zero-trust: always compute price strictly from MongoDB product/variant records
+    const itemPrice = resolveAuthoritativePrice(product, {
+      selectedRam,
+      selectedStorage,
+    });
 
     const findCurrentProductIndex = cart.items.findIndex(
       (item) =>
@@ -84,7 +164,7 @@ const addToCart = async (req, res) => {
     if (findCurrentProductIndex === -1) {
       cart.items.push({
         productId,
-        quantity,
+        quantity: safeQty,
         selectedStorage: selectedStorage || "",
         selectedRam: selectedRam || "",
         selectedColor: selectedColor || "",
@@ -92,10 +172,8 @@ const addToCart = async (req, res) => {
         price: itemPrice,
       });
     } else {
-      cart.items[findCurrentProductIndex].quantity += quantity;
-      if (price != null) {
-        cart.items[findCurrentProductIndex].price = itemPrice;
-      }
+      cart.items[findCurrentProductIndex].quantity += safeQty;
+      cart.items[findCurrentProductIndex].price = itemPrice;
     }
 
     await cart.save();
@@ -127,14 +205,15 @@ const fetchCartItems = async (req, res) => {
   try {
     const { userId } = req.query;
 
-    if (!userId) {
-      return res.status(400).json({
+    const authCheck = authorizeCartOwner(req, userId);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({
         success: false,
-        message: "User id is mandatory!",
+        message: authCheck.message,
       });
     }
 
-    const cart = await Cart.findOne({ userId }).populate({
+    const cart = await Cart.findOne({ userId: authCheck.userId }).populate({
       path: "items.productId",
       select: "image title price salePrice totalStock",
     });
@@ -263,14 +342,23 @@ const updateCartItemQty = async (req, res) => {
   try {
     const { userId, productId, cartItemId, quantity } = req.body;
 
-    if (!userId || (!productId && !cartItemId) || quantity <= 0) {
+    const authCheck = authorizeCartOwner(req, userId);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({
+        success: false,
+        message: authCheck.message,
+      });
+    }
+
+    const safeQty = parseInt(quantity, 10);
+    if ((!productId && !cartItemId) || !Number.isInteger(safeQty) || safeQty <= 0 || safeQty > 50) {
       return res.status(400).json({
         success: false,
         message: "Invalid data provided!",
       });
     }
 
-    const cart = await Cart.findOne({ userId });
+    const cart = await Cart.findOne({ userId: authCheck.userId });
     if (!cart) {
       return res.status(404).json({
         success: false,
@@ -292,7 +380,7 @@ const updateCartItemQty = async (req, res) => {
       });
     }
 
-    cart.items[findCurrentProductIndex].quantity = quantity;
+    cart.items[findCurrentProductIndex].quantity = safeQty;
     await cart.save();
 
     await cart.populate({
@@ -322,14 +410,22 @@ const deleteCartItem = async (req, res) => {
   try {
     const { userId, productId, cartItemId } = req.body;
 
-    if (!userId || (!productId && !cartItemId)) {
+    const authCheck = authorizeCartOwner(req, userId);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({
+        success: false,
+        message: authCheck.message,
+      });
+    }
+
+    if (!productId && !cartItemId) {
       return res.status(400).json({
         success: false,
         message: "Invalid data provided!",
       });
     }
 
-    const cart = await Cart.findOne({ userId }).populate({
+    const cart = await Cart.findOne({ userId: authCheck.userId }).populate({
       path: "items.productId",
       select: "image title price salePrice totalStock",
     });

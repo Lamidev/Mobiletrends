@@ -1,3 +1,4 @@
+const jwt = require("jsonwebtoken");
 const {
   createCheckoutSession,
   getCheckoutSession,
@@ -307,13 +308,35 @@ const createOrder = async (req, res) => {
 
     const calculatedTotalAmount = calculatedItemsTotal + verifiedDelivery;
 
-    const isGuestOrder = Boolean(
-      req.body.isGuest ||
-        (typeof userId === "string" && userId.startsWith("guest_")) ||
-        !userId
-    );
+    // Zero-trust identity binding: only trust a member userId if backed by a verified JWT
+    let verifiedJwtUserId = null;
+    try {
+      let token = req.cookies?.token;
+      if (!token || token === "undefined" || token === "null") {
+        const authHeader = req.headers?.authorization;
+        if (authHeader && authHeader.startsWith("Bearer ")) {
+          const bearer = authHeader.split(" ")[1];
+          if (bearer && bearer !== "undefined" && bearer !== "null") {
+            token = bearer;
+          }
+        }
+      }
+      if (token) {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        if (decoded?.userId) verifiedJwtUserId = String(decoded.userId);
+      }
+    } catch {
+      verifiedJwtUserId = null;
+    }
 
-    const resolvedCartId = cartId || `cart_${userId || "guest"}_${Date.now()}`;
+    const isGuestOrder = !verifiedJwtUserId;
+    const authoritativeUserId = verifiedJwtUserId
+      ? verifiedJwtUserId
+      : typeof userId === "string" && userId.startsWith("guest_")
+      ? userId
+      : `guest_${Date.now()}`;
+
+    const resolvedCartId = cartId || `cart_${authoritativeUserId}_${Date.now()}`;
     const normalizedEmail = payerId.toLowerCase().trim();
 
     // Anti-Double-Charge: If the same buyer double-clicked checkout within the last 2 minutes
@@ -355,7 +378,7 @@ const createOrder = async (req, res) => {
 
     // ALWAYS hardcode initial orderStatus & paymentStatus to "pending" (prevents client status injection)
     const newOrder = new Order({
-      userId,
+      userId: authoritativeUserId,
       isGuest: isGuestOrder,
       cartId: resolvedCartId,
       cartItems: validatedCartItems,
@@ -398,7 +421,7 @@ const createOrder = async (req, res) => {
       idempotencyKey: `order_${newOrder._id}`,
       metadata: {
         order_id: String(newOrder._id),
-        user_id: String(userId || ""),
+        user_id: String(authoritativeUserId),
         cart_id: String(resolvedCartId),
       },
     });
